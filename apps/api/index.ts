@@ -2,11 +2,15 @@ import { migrate } from "./lib/db";
 import { preflight, withCors, type Handler } from "./lib/http";
 import { getClientIp } from "./lib/ip";
 import { logRequest } from "./lib/logger";
+import { env } from "./lib/env";
+import { createRouter } from "./lib/router";
 import { authRoutes } from "./lib/routes/auth";
+import { imagesRoutes } from "./lib/routes/images";
 
 const routes: Record<string, Handler> = {
     "GET /health": () => Response.json({ ok: true }),
     ...authRoutes,
+    ...imagesRoutes,
 
     /* example
      "POST /test": async (req) => {
@@ -15,11 +19,14 @@ const routes: Record<string, Handler> = {
      }, */
 };
 
+const match = createRouter(routes);
+
 await migrate();
 
 Bun.serve({
     port: 4000,
     idleTimeout: 120,
+    maxRequestBodySize: env.MAX_UPLOAD_BYTES + 1024 * 1024,
     async fetch(req, server) {
         const startedAt = performance.now();
         const url = new URL(req.url);
@@ -31,12 +38,12 @@ Bun.serve({
             return res;
         }
 
-        const handler = routes[`${req.method} ${url.pathname}`];
+        const matched = match(req.method, url.pathname);
 
         let response: Response;
         try {
-            response = handler
-                ? await handler(req, url, { ip })
+            response = matched
+                ? await matched.handler(req, url, { ip, params: matched.params })
                 : Response.json({ error: "Not found" }, { status: 404 });
         } catch (err) {
             console.error(err);

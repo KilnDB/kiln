@@ -1,6 +1,9 @@
 import { env } from "./env";
 
-export type RequestContext = { ip: string | null };
+export type RequestContext = {
+    ip: string | null;
+    params: Record<string, string>;
+};
 
 export type Handler = (
     req: Request,
@@ -11,7 +14,7 @@ export type Handler = (
 const corsHeaders = {
     "Access-Control-Allow-Origin": env.FRONTEND_URL,
     "Access-Control-Allow-Credentials": "true",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     Vary: "Origin",
 };
@@ -62,4 +65,9 @@ export function serializeCookie(
     ];
     if (opts.secure) parts.push("Secure");
     return parts.join("; ");
+}
+
+export function hasBadOrigin(req: Request): boolean {
+    const origin = req.headers.get("origin");
+    return origin !== null && origin !== env.FRONTEND_URL;
 }

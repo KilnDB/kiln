@@ -11,7 +11,10 @@ export const env = {
     GITHUB_REDIRECT_URI:
         process.env.GITHUB_REDIRECT_URI ??
         "http://localhost:4000/auth/github/callback",
-    FRONTEND_URL: process.env.FRONTEND_URL ?? "http://localhost:4000/auth/me",
+    FRONTEND_URL: process.env.FRONTEND_URL ?? "http://localhost:3000",
+    PROCESSOR_URL: (process.env.PROCESSOR_URL ?? "http://localhost:4100").replace(/\/$/, ""),
+    PROCESSOR_API_KEY: required("PROCESSOR_API_KEY"),
+    MAX_UPLOAD_BYTES: Number(process.env.MAX_UPLOAD_BYTES ?? 10 * 1024 * 1024),
     isProd: process.env.NODE_ENV === "production",
     TRUST_PROXY: process.env.TRUST_PROXY === "true",
 };

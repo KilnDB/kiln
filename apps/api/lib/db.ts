@@ -40,4 +40,15 @@ export async function migrate() {
     `;
 
     await sql`CREATE INDEX IF NOT EXISTS auth_events_user_id_idx ON auth_events (user_id, created_at DESC)`;
+
+    await sql`
+        CREATE TABLE IF NOT EXISTS images (
+            id          TEXT PRIMARY KEY,
+            user_id     BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            variants    JSONB NOT NULL,
+            created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+    `;
+
+    await sql`CREATE INDEX IF NOT EXISTS images_user_id_idx ON images (user_id, created_at DESC)`;
 }
