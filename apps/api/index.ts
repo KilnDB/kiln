@@ -1,25 +1,10 @@
-const corsHeaders = {
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "*",
-};
-
-function withCors(response: Response) {
-    const headers = new Headers(response.headers);
-    for (const [key, value] of Object.entries(corsHeaders)) {
-        headers.set(key, value);
-    }
-    return new Response(response.body, {
-        status: response.status,
-        statusText: response.statusText,
-        headers,
-    });
-}
-
-type Handler = (req: Request, url: URL) => Response | Promise<Response>;
+import { migrate } from "./lib/db";
+import { preflight, withCors, type Handler } from "./lib/http";
+import { authRoutes } from "./lib/routes/auth";
 
 const routes: Record<string, Handler> = {
     "GET /health": () => Response.json({ ok: true }),
+    ...authRoutes,
 
     /* example
      "POST /test": async (req) => {
@@ -28,13 +13,13 @@ const routes: Record<string, Handler> = {
      }, */
 };
 
+await migrate();
+
 Bun.serve({
     port: 4000,
     idleTimeout: 120,
     async fetch(req) {
-        if (req.method === "OPTIONS") {
-            return new Response(null, { status: 204, headers: corsHeaders });
-        }
+        if (req.method === "OPTIONS") return preflight();
 
         const url = new URL(req.url);
         const handler = routes[`${req.method} ${url.pathname}`];
