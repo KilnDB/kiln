@@ -1,0 +1,26 @@
+@font-face {
+    font-family: "Estie Bestie";
+    src: url("/fonts/EstieBestieRegular-R9elW.ttf") format("truetype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+:root {
+    --bg: #1a1a1a;
+    --fg: #ffffff;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--fg);
+}
