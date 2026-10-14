@@ -1,10 +1,16 @@
 import { env } from "../env";
-import { getCookie, redirect, type Handler } from "../http";
+import {
+    getCookie,
+    redirect,
+    type Handler,
+    type RequestContext,
+} from "../http";
 import {
     exchangeCodeForToken,
     fetchGithubUser,
     getAuthorizeUrl,
 } from "../auth/github";
+import { logAuthEvent } from "../auth/events";
 import {
     STATE_COOKIE,
     clearSessionCookie,
@@ -18,8 +24,12 @@ import {
     upsertUser,
 } from "../auth/session";
 
-const loginError = (reason: string) =>
-    redirect(`${env.FRONTEND_URL}/login?error=${reason}`, [clearStateCookie()]);
+const loginError = (reason: string, req: Request, ctx: RequestContext) => {
+    void logAuthEvent("login_failed", req, ctx.ip);
+    return redirect(`${env.FRONTEND_URL}/login?error=${reason}`, [
+        clearStateCookie(),
+    ]);
+};
 
 export const authRoutes: Record<string, Handler> = {
     "GET /auth/github": () => {
@@ -27,13 +37,15 @@ export const authRoutes: Record<string, Handler> = {
         return redirect(getAuthorizeUrl(state), [stateCookie(state)]);
     },
 
-    "GET /auth/github/callback": async (req, url) => {
+    "GET /auth/github/callback": async (req, url, ctx) => {
         const code = url.searchParams.get("code");
         const state = url.searchParams.get("state");
         const savedState = getCookie(req, STATE_COOKIE);
 
-        if (url.searchParams.get("error")) return loginError("access_denied");
-        if (!code || !state || state !== savedState) return loginError("invalid_state");
+        if (url.searchParams.get("error")) return loginError("access_denied", req, ctx);
+        if (!code || !state || state !== savedState) {
+            return loginError("invalid_state", req, ctx);
+        }
 
         try {
             const accessToken = await exchangeCodeForToken(code);
@@ -41,13 +53,15 @@ export const authRoutes: Record<string, Handler> = {
             const user = await upsertUser(githubUser);
             const sessionToken = await createSession(user.id);
 
+            await logAuthEvent("login", req, ctx.ip, user.id);
+
             return redirect(env.FRONTEND_URL, [
                 sessionCookie(sessionToken),
                 clearStateCookie(),
             ]);
         } catch (err) {
             console.error(err);
-            return loginError("github_failed");
+            return loginError("github_failed", req, ctx);
         }
     },
 
@@ -57,8 +71,11 @@ export const authRoutes: Record<string, Handler> = {
         return Response.json({ user });
     },
 
-    "POST /auth/logout": async (req) => {
+    "POST /auth/logout": async (req, _url, ctx) => {
+        const user = await getSessionUser(req);
         await deleteSession(req);
+        await logAuthEvent("logout", req, ctx.ip, user?.id ?? null);
+
         const headers = new Headers();
         headers.append("Set-Cookie", clearSessionCookie());
         return Response.json({ ok: true }, { headers });

@@ -1,6 +1,12 @@
 import { env } from "./env";
 
-export type Handler = (req: Request, url: URL) => Response | Promise<Response>;
+export type RequestContext = { ip: string | null };
+
+export type Handler = (
+    req: Request,
+    url: URL,
+    ctx: RequestContext,
+) => Response | Promise<Response>;
 
 const corsHeaders = {
     "Access-Control-Allow-Origin": env.FRONTEND_URL,

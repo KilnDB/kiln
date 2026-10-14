@@ -27,4 +27,17 @@ export async function migrate() {
     `;
 
     await sql`CREATE INDEX IF NOT EXISTS sessions_user_id_idx ON sessions (user_id)`;
+
+    await sql`
+        CREATE TABLE IF NOT EXISTS auth_events (
+            id          BIGSERIAL PRIMARY KEY,
+            user_id     BIGINT REFERENCES users(id) ON DELETE SET NULL,
+            event       TEXT NOT NULL,
+            ip          INET,
+            user_agent  TEXT,
+            created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+    `;
+
+    await sql`CREATE INDEX IF NOT EXISTS auth_events_user_id_idx ON auth_events (user_id, created_at DESC)`;
 }
