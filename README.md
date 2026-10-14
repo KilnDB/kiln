@@ -16,5 +16,5 @@ To start the API, run:
 bun run index.ts
 ```
 
-Kiln uses [Bun](https://bun.com), a fast JavaScript runtime and toolkit.
+Kiln uses [Bun](https://bun.com), a fast JavaScript runtime and toolkit, within the whole project as almost everything is built with Typescript.
 "crack my buns" - brock
