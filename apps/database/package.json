@@ -1,0 +1,11 @@
+{
+    "name": "database",
+    "private": true,
+    "scripts": {
+        "up": "docker compose up -d",
+        "down": "docker compose down",
+        "reset": "docker compose down -v && docker compose up -d",
+        "logs": "docker compose logs -f postgres",
+        "psql": "docker compose exec postgres psql -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-app}"
+    }
+}
