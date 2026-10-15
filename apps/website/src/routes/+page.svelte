@@ -9,6 +9,7 @@
     import CatLoaf from "../lib/components/CatLoaf.svelte";
     import CatSleep from "../lib/components/CatSleep.svelte";
     import HeroCat from "../lib/components/HeroCat.svelte";
+    import { ArrowRight } from "lucide-svelte";
 
     onMount(loadUser);
 </script>
@@ -49,7 +50,10 @@
                     <p>{p}</p>
                 {/each}
                 {#if "link" in block}
-                    <a class="pill" href={block.link.href}>{block.link.label} →</a>
+                    <a class="pill" href={block.link.href}>
+                        {block.link.label}
+                        <ArrowRight size={18} />
+                    </a>
                 {/if}
             </article>
         {/each}
@@ -239,7 +243,9 @@
     }
 
     .pill {
-        display: inline-block;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
         margin-top: 0.5rem;
         padding: 0.5rem 1.1rem;
         border: 2px solid var(--line);
