@@ -51,4 +51,31 @@ export async function migrate() {
     `;
 
     await sql`CREATE INDEX IF NOT EXISTS images_user_id_idx ON images (user_id, created_at DESC)`;
+
+    await sql`
+        CREATE TABLE IF NOT EXISTS databases (
+            id          TEXT PRIMARY KEY,
+            user_id     BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            name        TEXT NOT NULL,
+            type        TEXT NOT NULL CHECK (type IN ('redis', 'postgres', 'sqlite', 'mongo')),
+            container   TEXT NOT NULL,
+            volume      TEXT NOT NULL,
+            port        INTEGER NOT NULL UNIQUE,
+            username    TEXT NOT NULL,
+            password    TEXT NOT NULL,
+            status      TEXT NOT NULL,
+            created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+            UNIQUE (user_id, name)
+        )
+    `
+    await sql`
+        CREATE TABLE IF NOT EXISTS api_keys (
+            user_id       BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            key_hash      TEXT UNIQUE NOT NULL,
+            prefix        TEXT NOT NULL,
+            created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+            last_used_at  TIMESTAMPTZ
+        )
+    `
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT`;
 }

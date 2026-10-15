@@ -4,6 +4,7 @@ export const content = {
         { label: "Home", href: "#top" },
         { label: "About", href: "#about" },
         { label: "Features", href: "#features" },
+        { label: "Docs", href: "/docs" },
     ],
     hero: {
         title: "kiln.",

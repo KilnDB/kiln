@@ -9,7 +9,7 @@ function required(name: string): string {
 export const env = {
     PORT: Number(process.env.PORT ?? 4100),
     PROCESSOR_API_KEY: required("PROCESSOR_API_KEY"),
-    CDN_URL: (process.env.CDN_URL ?? "http://localhost:4200").replace(/\/$/, ""),
+    CDN_URL: (process.env.CDN_URL ?? "https://cdn.kilndb.com").replace(/\/$/, ""),
     MAX_UPLOAD_BYTES: Number(process.env.MAX_UPLOAD_BYTES ?? 10 * 1024 * 1024),
     STORAGE_DIR:
         process.env.STORAGE_DIR ?? resolve(import.meta.dir, "../../../storage/images"),

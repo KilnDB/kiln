@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { content } from "../lib/content";
-    import { loadUser } from "../lib/auth.svelte";
+    import { loadUser, auth } from "../lib/auth.svelte";
     import AuthButton from "../lib/components/AuthButton.svelte";
     import CatPeek from "../lib/components/CatPeek.svelte";
     import Doodles from "../lib/components/Doodles.svelte";
@@ -28,6 +28,9 @@
         {#each content.nav as link}
             <a href={link.href}>{link.label}</a>
         {/each}
+        {#if auth.user}
+            <a href="/dashboard">Dashboard</a>
+        {/if}
     </nav>
     <AuthButton />
 </header>

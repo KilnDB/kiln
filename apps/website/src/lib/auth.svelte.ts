@@ -1,6 +1,6 @@
-export const API = "http://localhost:4000";
+export const API = "https://api.kilndb.com";
 
-export type User = { login: string; avatar_url: string };
+export type User = { login: string; avatar_url: string; role: string | null };
 
 export const auth = $state<{ user: User | null; loading: boolean }>({
     user: null,
@@ -12,7 +12,8 @@ function normalize(raw: any): User | null {
     if (!d) return null;
     const login = d.login ?? d.username ?? d.name;
     const avatar_url = d.avatar_url ?? d.avatarUrl ?? d.avatar ?? d.picture ?? "";
-    return login ? { login, avatar_url } : null;
+    const role = typeof d.role === "string" ? d.role : null;
+    return login ? { login, avatar_url, role } : null;
 }
 
 function saveLocal(user: User) {
@@ -39,9 +40,10 @@ export async function loadUser() {
     const params = new URLSearchParams(location.search);
     const login = params.get("login") ?? params.get("username");
     if (login) {
-        const user = {
+        const user: User = {
             login,
             avatar_url: params.get("avatar_url") ?? params.get("avatar") ?? "",
+            role: null,
         };
         auth.user = user;
         saveLocal(user);
@@ -73,6 +75,11 @@ export async function logout() {
     } catch (err) {
         console.error("[kiln] /auth/logout failed:", err);
     }
+    clearLocal();
+    auth.user = null;
+}
+
+export function clearUser() {
     clearLocal();
     auth.user = null;
 }

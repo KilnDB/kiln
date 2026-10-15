@@ -14,6 +14,7 @@ export type User = {
     name: string | null;
     email: string | null;
     avatar_url: string | null;
+    role: string | null;
 };
 
 function hashToken(token: string) {
@@ -34,7 +35,7 @@ export async function upsertUser(gh: GithubUser): Promise<User> {
             email      = EXCLUDED.email,
             avatar_url = EXCLUDED.avatar_url,
             updated_at = now()
-        RETURNING id, github_id, username, name, email, avatar_url
+        RETURNING id, github_id, username, name, email, avatar_url, role
     `;
     return user;
 }
@@ -53,7 +54,7 @@ export async function getSessionUser(req: Request): Promise<User | null> {
     if (!token) return null;
 
     const [user] = await sql`
-        SELECT u.id, u.github_id, u.username, u.name, u.email, u.avatar_url
+        SELECT u.id, u.github_id, u.username, u.name, u.email, u.avatar_url, u.role
         FROM sessions s
         JOIN users u ON u.id = s.user_id
         WHERE s.id = ${hashToken(token)} AND s.expires_at > now()

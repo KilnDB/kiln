@@ -6,11 +6,17 @@ import { env } from "./lib/env";
 import { createRouter } from "./lib/router";
 import { authRoutes } from "./lib/routes/auth";
 import { imagesRoutes } from "./lib/routes/images";
+import { databasesRoutes } from "./lib/routes/databases";
+import { apiKeyRoutes } from "./lib/routes/apikeys";
+import { adminRoutes } from "./lib/routes/admin";
 
 const routes: Record<string, Handler> = {
     "GET /health": () => Response.json({ ok: true }),
     ...authRoutes,
     ...imagesRoutes,
+    ...databasesRoutes,
+    ...apiKeyRoutes,
+    ...adminRoutes,
 
     /* example
      "POST /test": async (req) => {
