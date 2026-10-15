@@ -9,6 +9,7 @@
     import CatLoaf from "../lib/components/CatLoaf.svelte";
     import CatSleep from "../lib/components/CatSleep.svelte";
     import HeroCat from "../lib/components/HeroCat.svelte";
+    import DiscordButton from "../lib/components/DiscordButton.svelte";
     import { ArrowRight } from "lucide-svelte";
 
     onMount(loadUser);
@@ -118,7 +119,10 @@
         <div class="doodles"><Doodles /></div>
         <h2>{content.cta.title}</h2>
         <p>{content.cta.body}</p>
-        <AuthButton />
+        <div class="actions center">
+            <DiscordButton label="Join Discord" />
+            <AuthButton />
+        </div>
     </section>
 </main>
 
@@ -350,6 +354,16 @@
         overflow-x: auto;
         border: 2px solid var(--line);
         border-radius: 22px;
+    }
+
+    .actions {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .actions.center {
+        justify-content: center;
     }
 
     table {
