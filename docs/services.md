@@ -13,6 +13,7 @@ Our API manages the whole operation basically. The API is used for login, auth, 
 ## image-processor
 
 The image processor explains itself, it processes images... maybe videos too... idk im too lazy to make it work.
+use imagemagick bro(dy)
 
 ## Database
 
