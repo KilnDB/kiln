@@ -283,6 +283,16 @@
     gap: 1.25rem;
 }
 
+.dash .badge.admin {
+    color: var(--accent);
+    border-color: rgba(240, 198, 133, 0.4);
+}
+
+.dash .badge.banned {
+    color: #ff8a80;
+    border-color: rgba(255, 138, 128, 0.4);
+}
+
 @media (max-width: 560px) {
     .dash .kv {
         grid-template-columns: 1fr auto;

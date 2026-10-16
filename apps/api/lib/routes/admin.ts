@@ -3,6 +3,7 @@ import type { Handler } from "../http";
 import { requireAdmin } from "../auth/roles";
 import { deleteFromProcessor } from "../services/processor";
 import type { DbRow } from "../services/databases";
+import { stopContainer } from "../services/databases";
 import {
     dbView,
     deleteDb,
@@ -11,6 +12,7 @@ import {
     getDbById,
     lifecycleDb,
     queryDb,
+    setDbStatus,
 } from "../services/dbops";
 
 const USER_ID_RE = /^\d{1,18}$/;
@@ -117,6 +119,51 @@ export const adminRoutes: Record<string, Handler> = {
             LIMIT ${limit + 1} OFFSET ${offset}
         `;
         return Response.json({ images: rows.slice(0, limit), hasMore: rows.length > limit });
+    },
+
+    "PATCH /admin/users/:userId/role": async (req, _url, ctx) => {
+        const admin = await requireAdmin(req, true);
+        if (admin instanceof Response) return admin;
+
+        const userId = ctx.params.userId ?? "";
+        if (!USER_ID_RE.test(userId)) return err("Not found", 404);
+        if (userId === admin.id) return err("You can't change your own role", 400);
+
+        const body = (await req.json().catch(() => null)) as { role?: unknown } | null;
+        const role = body?.role;
+        if (role !== null && role !== "admin" && role !== "banned") {
+            return err("role must be 'admin', 'banned' or null", 400);
+        }
+
+        const [user] = await sql`
+            UPDATE users SET role = ${role}, updated_at = now()
+            WHERE id = ${userId}
+            RETURNING id, username, role
+        `;
+        if (!user) return err("Not found", 404);
+
+        console.log(`[admin] ${admin.username} set role of ${user.username} (${user.id}) to ${role ?? "none"}`);
+
+        /* a ban also stops everything of theirs that's running */
+        let paused = 0;
+        let failed = 0;
+        if (role === "banned") {
+            const running = await sql`
+                SELECT * FROM databases WHERE user_id = ${userId} AND status = 'running'
+            `;
+            for (const d of running as DbRow[]) {
+                try {
+                    await stopContainer(d.container);
+                    await setDbStatus(d.id, "paused");
+                    paused++;
+                } catch (e) {
+                    console.error("Failed to pause database during ban:", e);
+                    failed++;
+                }
+            }
+        }
+
+        return Response.json({ user, paused, failed });
     },
 
     "GET /admin/databases": async (req, url) => {

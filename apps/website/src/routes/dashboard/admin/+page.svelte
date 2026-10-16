@@ -108,7 +108,7 @@
                                 </span>
                             </td>
                             <td>{u.id}</td>
-                            <td>{#if u.role}<span class="badge admin">{u.role}</span>{:else}<span class="note">none</span>{/if}</td>
+                            <td>{#if u.role}<span class="badge {u.role}">{u.role}</span>{:else}<span class="note">none</span>{/if}</td>
                             <td>{u.database_count}</td>
                             <td>{u.image_count}</td>
                             <td>{fmtDate(u.created_at)}</td>

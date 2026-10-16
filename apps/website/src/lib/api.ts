@@ -1,5 +1,5 @@
 import { goto } from "$app/navigation";
-import { API, clearUser } from "./auth.svelte";
+import { API, clearUser, auth } from "./auth.svelte";
 
 export type DbType = "postgres" | "redis" | "mongo" | "sqlite";
 
@@ -63,6 +63,9 @@ export async function api<T = any>(path: string, opts: Options = {}): Promise<T>
     if (res.status === 204) return undefined as T;
 
     const data = await res.json().catch(() => null);
+
+    if (res.status === 403 && data?.banned && auth.user) auth.user.role = "banned";
+
     if (!res.ok) {
         throw new ApiError(data?.error ?? `Request failed (${res.status})`, res.status, data?.detail);
     }

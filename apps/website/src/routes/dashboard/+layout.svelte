@@ -3,6 +3,7 @@
     import { page } from "$app/state";
     import { goto } from "$app/navigation";
     import ConfirmDialog from "#lib/components/ConfirmDialog.svelte";
+    import BannedNotice from "#lib/components/BannedNotice.svelte";
     import { confirmDialog } from "../../lib/confirm.svelte";
     import { auth, loadUser, logout } from "../../lib/auth.svelte";
     import {
@@ -52,6 +53,8 @@
 <div class="dash">
     {#if auth.loading || !auth.user}
         <p class="boot">loading…</p>
+    {:else if auth.user.role === "banned"}
+        <BannedNotice />
     {:else}
         <div class="shell">
             <aside>

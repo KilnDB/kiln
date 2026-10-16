@@ -2,6 +2,7 @@
     import { onMount } from "svelte";
     import { page } from "$app/state";
     import { ArrowLeft, ExternalLink, Trash2 } from "lucide-svelte";
+    import Select from "#lib/components/Select.svelte";
     import { confirmDialog } from "../../../../../lib/confirm.svelte";
     import { api, errMsg, fmtDate, type CdnImage, type Db } from "../../../../../lib/api";
 
@@ -16,6 +17,14 @@
         created_at: string;
     };
 
+    type RoleKey = "none" | "admin" | "banned";
+
+    const ROLES: { value: RoleKey; label: string }[] = [
+        { value: "none", label: "No role" },
+        { value: "admin", label: "Admin" },
+        { value: "banned", label: "Banned" },
+    ];
+
     const LIMIT = 24;
     const userId = page.params.userId ?? "";
 
@@ -27,8 +36,22 @@
     let loadingMore = $state(false);
     let error = $state("");
 
+    let roleChoice = $state<RoleKey>("none");
+    let savingRole = $state(false);
+    let roleMsg = $state("");
+
+    let currentRole = $derived<RoleKey>(user?.role === "admin" || user?.role === "banned" ? user.role : "none");
+
     const variants = (img: CdnImage) =>
         Object.entries(img.variants).sort(([, a], [, b]) => a.width - b.width);
+
+    async function loadProfile() {
+        const r = await api<{ user: Profile; databases: Db[]; imageCount: number }>(`/admin/users/${userId}`);
+        user = r.user;
+        databases = r.databases;
+        imageCount = r.imageCount;
+        roleChoice = r.user.role === "admin" || r.user.role === "banned" ? r.user.role : "none";
+    }
 
     async function loadImages() {
         loadingMore = true;
@@ -47,15 +70,63 @@
 
     onMount(async () => {
         try {
-            const r = await api<{ user: Profile; databases: Db[]; imageCount: number }>(`/admin/users/${userId}`);
-            user = r.user;
-            databases = r.databases;
-            imageCount = r.imageCount;
+            await loadProfile();
             await loadImages();
         } catch (e) {
             error = errMsg(e);
         }
     });
+
+    async function saveRole() {
+        if (!user || roleChoice === currentRole) return;
+
+        const name = `@${user.username}`;
+        const copy =
+            roleChoice === "banned"
+                ? {
+                      title: `Ban ${name}?`,
+                      message: "They'll be locked out of the dashboard and the API, and their running databases will be paused.",
+                      confirmLabel: "Ban",
+                      danger: true,
+                  }
+                : roleChoice === "admin"
+                  ? {
+                        title: `Make ${name} an admin?`,
+                        message: "Admins can see and change everyone's databases and files.",
+                        confirmLabel: "Make admin",
+                        danger: true,
+                    }
+                  : {
+                        title: `Remove ${currentRole === "banned" ? "the ban from" : "admin from"} ${name}?`,
+                        message:
+                            currentRole === "banned"
+                                ? "They get their access back. Their paused databases stay paused until they start them."
+                                : "They lose access to the admin dashboard.",
+                        confirmLabel: currentRole === "banned" ? "Unban" : "Remove admin",
+                        danger: false,
+                    };
+
+        if (!(await confirmDialog(copy))) return;
+
+        savingRole = true;
+        error = "";
+        roleMsg = "";
+        try {
+            const r = await api<{ paused: number; failed: number }>(`/admin/users/${userId}/role`, {
+                method: "PATCH",
+                json: { role: roleChoice === "none" ? null : roleChoice },
+            });
+            roleMsg =
+                "Role saved." +
+                (r.paused ? ` Paused ${r.paused} running database${r.paused === 1 ? "" : "s"}.` : "") +
+                (r.failed ? ` ${r.failed} could not be paused.` : "");
+            await loadProfile();
+        } catch (e) {
+            error = errMsg(e);
+        } finally {
+            savingRole = false;
+        }
+    }
 
     async function removeImage(img: CdnImage) {
         const ok = await confirmDialog({
@@ -96,8 +167,23 @@
                 {/if}
             </div>
         </div>
-        {#if user.role}<span class="badge admin">{user.role}</span>{/if}
+        {#if user.role}<span class="badge {user.role}">{user.role}</span>{/if}
     </div>
+
+    <section class="panel">
+        <h2>Role</h2>
+        <div class="row">
+            <Select options={ROLES} bind:value={roleChoice} label="Role" />
+            <button class="btn" disabled={savingRole || roleChoice === currentRole} onclick={saveRole}>
+                {savingRole ? "Saving…" : "Save role"}
+            </button>
+        </div>
+        <p class="note" style="margin-top: 0.75rem">
+            Banned users see a notice when they open the dashboard and lose access to the API. Their running
+            databases are paused. You can't change your own role.
+        </p>
+        {#if roleMsg}<p class="note" style="color: #8fd694">{roleMsg}</p>{/if}
+    </section>
 
     <section class="panel">
         <h2>Databases ({databases.length})</h2>

@@ -4,6 +4,7 @@ import { getClientIp } from "./lib/ip";
 import { logRequest } from "./lib/logger";
 import { env } from "./lib/env";
 import { createRouter } from "./lib/router";
+import { BannedError, bannedResponse } from "./lib/auth/roles";
 import { authRoutes } from "./lib/routes/auth";
 import { imagesRoutes } from "./lib/routes/images";
 import { databasesRoutes } from "./lib/routes/databases";
@@ -52,8 +53,12 @@ Bun.serve({
                 ? await matched.handler(req, url, { ip, params: matched.params })
                 : Response.json({ error: "Not found" }, { status: 404 });
         } catch (err) {
-            console.error(err);
-            response = Response.json({ error: "Internal server error" }, { status: 500 });
+            if (err instanceof BannedError) {
+                response = bannedResponse();
+            } else {
+                console.error(err);
+                response = Response.json({ error: "Internal server error" }, { status: 500 });
+            }
         }
 
         logRequest(req, url, response.status, startedAt, ip);
