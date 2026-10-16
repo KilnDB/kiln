@@ -10,6 +10,7 @@
     import CatSleep from "../lib/components/CatSleep.svelte";
     import HeroCat from "../lib/components/HeroCat.svelte";
     import DiscordButton from "../lib/components/DiscordButton.svelte";
+    import CodePreview from "../lib/components/CodePreview.svelte";
     import { ArrowRight } from "lucide-svelte";
 
     onMount(loadUser);
@@ -47,7 +48,7 @@
     </section>
 
     <section class="about" id="about">
-        {#each content.about as block, i}
+        {#each content.about.slice(0, 1) as block}
             <article>
                 <h2>{block.title}</h2>
                 {#each block.body as p}
@@ -61,6 +62,9 @@
                 {/if}
             </article>
         {/each}
+
+        <div class="about-code"><CodePreview /></div>
+
         <div class="about-art"><CatLoaf /></div>
     </section>
 
@@ -224,10 +228,20 @@
 
     .about {
         display: grid;
-        grid-template-columns: 1fr 1fr 160px;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) 120px;
         gap: 2.5rem;
         align-items: start;
         border-top: 1px solid var(--line);
+    }
+
+    .about-code {
+        min-width: 0; 
+    }
+
+    .about-art {
+        width: 110px;
+        justify-self: end;
+        transform: rotate(6deg);
     }
 
     .about h2 {
