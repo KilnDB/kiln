@@ -11,6 +11,7 @@
     import HeroCat from "../lib/components/HeroCat.svelte";
     import DiscordButton from "../lib/components/DiscordButton.svelte";
     import CodePreview from "../lib/components/CodePreview.svelte";
+    import SketchArrow from "../lib/components/SketchArrow.svelte";
     import { ArrowRight } from "lucide-svelte";
 
     onMount(loadUser);
@@ -54,12 +55,7 @@
                 {#each block.body as p}
                     <p>{p}</p>
                 {/each}
-                {#if "link" in block}
-                    <a class="pill" href={block.link.href}>
-                        {block.link.label}
-                        <ArrowRight size={18} />
-                    </a>
-                {/if}
+                <SketchArrow label="example code preview" />
             </article>
         {/each}
 
