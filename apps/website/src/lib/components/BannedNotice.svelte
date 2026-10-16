@@ -45,7 +45,6 @@
         width: 72px;
         height: 72px;
         margin-bottom: 1rem;
-        border: 2px solid rgba(255, 138, 128, 0.45);
         border-radius: 50%;
         color: #ff8a80;
     }
