@@ -1,0 +1,9 @@
+{
+  "name": "kiln",
+  "private": true,
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "all": "bun run --parallel --filter './apps/{website,api,cdn,image-processor}' dev",
+    "dev": "bun run all"
+  }
+}
