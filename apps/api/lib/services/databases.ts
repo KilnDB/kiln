@@ -18,6 +18,7 @@ export type DbRow = {
     password: string;
     status: string;
     created_at: Date;
+    webhook_url?: string | null;
 };
 
 async function docker(...args: string[]): Promise<string> {

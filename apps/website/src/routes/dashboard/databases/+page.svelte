@@ -85,6 +85,9 @@
                 </div>
                 <p>{d.type} · port {d.port}</p>
                 <p class="note">{d.id} · created {fmtDate(d.created_at)}</p>
+                {#if d.role && d.role !== "owner"}
+                    <p class="note">Shared by @{d.owner} · {d.role}</p>
+                {/if}
             </a>
         {/each}
     </div>

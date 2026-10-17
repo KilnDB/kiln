@@ -1,6 +1,8 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { content } from "../lib/content";
+    import { goto } from "$app/navigation";
+    import { takeReturn } from "../lib/return";
     import { loadUser, auth } from "../lib/auth.svelte";
     import AuthButton from "../lib/components/AuthButton.svelte";
     import CatPeek from "../lib/components/CatPeek.svelte";
@@ -14,7 +16,12 @@
     import SketchArrow from "../lib/components/SketchArrow.svelte";
     import { ArrowRight } from "lucide-svelte";
 
-    onMount(loadUser);
+    onMount(async () => {
+        await loadUser();
+        if (!auth.user) return;
+        const back = takeReturn();
+        if (back) await goto(back);
+    });
 </script>
 
 <svelte:head>

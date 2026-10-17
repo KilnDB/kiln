@@ -15,6 +15,7 @@ export type Db = {
     connection?: string;
     user_id?: string;
     owner?: string;
+    role?: Role;
 };
 
 export type AdminUser = {
@@ -27,6 +28,18 @@ export type AdminUser = {
     database_count: number;
     image_count: number;
 };
+
+export type Role = "owner" | "manager" | "member";
+
+export type Member = {
+    user_id: string;
+    username: string;
+    avatar_url: string | null;
+    role: "member" | "manager";
+    created_at: string;
+};
+
+export type Invite = { id: string; created_by: string; created_at: string; expires_at: string };
 
 export type Variant = { url: string; width: number; height: number; bytes: number };
 export type CdnImage = { id: string; variants: Record<string, Variant>; created_at: string };

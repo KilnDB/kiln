@@ -60,6 +60,7 @@
 
     .stat:hover {
         border-color: var(--accent);
+        transform: translateY(-3px);
     }
 
     .stat h2 {

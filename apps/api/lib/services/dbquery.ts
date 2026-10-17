@@ -65,6 +65,7 @@ async function queryPostgres(db: DbRow, body: Body) {
             rows: rows.slice(0, MAX_ROWS),
             count: rows.length,
             truncated: rows.length > MAX_ROWS,
+            affected: (result as { count?: number }).count ?? null,
         };
     } finally {
         await client.close().catch(() => {});

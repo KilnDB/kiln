@@ -10,6 +10,8 @@ import { imagesRoutes } from "./lib/routes/images";
 import { databasesRoutes } from "./lib/routes/databases";
 import { apiKeyRoutes } from "./lib/routes/apikeys";
 import { adminRoutes } from "./lib/routes/admin";
+import { sharingRoutes } from "./lib/routes/sharing";
+import { webhookRoutes } from "./lib/routes/webhook";
 
 const routes: Record<string, Handler> = {
     "GET /health": () => Response.json({ ok: true }),
@@ -18,6 +20,8 @@ const routes: Record<string, Handler> = {
     ...databasesRoutes,
     ...apiKeyRoutes,
     ...adminRoutes,
+    ...sharingRoutes,
+    ...webhookRoutes,
 
     /* example
      "POST /test": async (req) => {

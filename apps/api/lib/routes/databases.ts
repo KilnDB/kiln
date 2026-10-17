@@ -1,7 +1,5 @@
 import { sql } from "../db";
-import { hasBadOrigin, type Handler } from "../http";
-import { getAuthUser } from "../auth/apikeys";
-import type { User } from "../auth/session";
+import type { Handler } from "../http";
 import {
     DB_TYPES,
     PORT_MAX,
@@ -17,22 +15,15 @@ import {
     deleteDb,
     editDb,
     err,
-    getOwnedDb,
     lifecycleDb,
     queryDb,
     setDbStatus,
     type DbAction,
 } from "../services/dbops";
+import { authed, withAccess, type AccessRow } from "../services/access";
 
 const newId = () => Buffer.from(crypto.getRandomValues(new Uint8Array(5))).toString("hex");
 const newPassword = () => Buffer.from(crypto.getRandomValues(new Uint8Array(18))).toString("base64url");
-
-async function authed(req: Request, mutating: boolean): Promise<User | Response> {
-    if (mutating && hasBadOrigin(req)) return err("Forbidden", 403);
-    const user = await getAuthUser(req);
-    if (!user) return err("Unauthorized", 401);
-    return user;
-}
 
 async function pickPort(): Promise<number> {
     const rows = await sql`SELECT port FROM databases`;
@@ -44,21 +35,14 @@ async function pickPort(): Promise<number> {
     throw new Error("No free database ports");
 }
 
-const owned =
-    (
-        mutating: boolean,
-        run: (row: DbRow, req: Request) => Promise<Response> | Response,
-    ): Handler =>
-    async (req, _url, ctx) => {
-        const user = await authed(req, mutating);
-        if (user instanceof Response) return user;
+const withRole = (row: AccessRow, withSecrets = false) => ({
+    ...dbView(row, withSecrets),
+    role: row.access_role,
+    owner: row.owner_username,
+});
 
-        const row = await getOwnedDb(ctx.params.id ?? "", user.id);
-        if (!row) return err("Not found", 404);
-        return run(row, req);
-    };
-
-const lifecycle = (action: DbAction): Handler => owned(true, (row) => lifecycleDb(row, action));
+const lifecycle = (action: DbAction): Handler =>
+    withAccess("member", true, (row) => lifecycleDb(row, action));
 
 export const databasesRoutes: Record<string, Handler> = {
     "GET /db": async (req) => {
@@ -66,12 +50,24 @@ export const databasesRoutes: Record<string, Handler> = {
         if (user instanceof Response) return user;
 
         const rows = await sql`
-            SELECT * FROM databases WHERE user_id = ${user.id} ORDER BY created_at DESC
+            SELECT d.*, o.username AS owner_username,
+                   CASE WHEN d.user_id = ${user.id} THEN 'owner' ELSE m.role END AS access_role
+            FROM databases d
+            JOIN users o ON o.id = d.user_id
+            LEFT JOIN database_members m ON m.db_id = d.id AND m.user_id = ${user.id}
+            WHERE d.user_id = ${user.id}
+               OR (m.user_id IS NOT NULL AND o.role IS DISTINCT FROM 'banned')
+            ORDER BY d.created_at DESC
         `;
-        return Response.json({ databases: rows.map((r: DbRow) => dbView(r)) });
+        return Response.json({ databases: rows.map((r: AccessRow) => withRole(r)) });
     },
 
-    "GET /db/:id": owned(false, (row) => Response.json({ database: dbView(row, true) })),
+    "GET /db/:id": withAccess("member", false, (row) =>
+        Response.json({
+            database: withRole(row, true),
+            owner: { id: row.user_id, username: row.owner_username },
+        }),
+    ),
 
     "POST /db/create": async (req) => {
         const user = await authed(req, true);
@@ -112,16 +108,23 @@ export const databasesRoutes: Record<string, Handler> = {
         }
 
         await setDbStatus(id, "running");
-        return Response.json({ database: dbView({ ...row!, status: "running" }, true) }, { status: 201 });
+        return Response.json(
+            { database: { ...dbView({ ...row!, status: "running" }, true), role: "owner" } },
+            { status: 201 },
+        );
     },
 
-    "PATCH /db/:id/edit": owned(true, async (row, req) => editDb(row, await req.json().catch(() => null))),
+    "PATCH /db/:id/edit": withAccess("manager", true, async (row, req) =>
+        editDb(row, await req.json().catch(() => null)),
+    ),
 
-    "DELETE /db/:id/delete": owned(true, (row) => deleteDb(row)),
+    "DELETE /db/:id/delete": withAccess("owner", true, (row) => deleteDb(row)),
 
     "POST /db/:id/restart": lifecycle("restart"),
     "POST /db/:id/pause": lifecycle("pause"),
     "POST /db/:id/start": lifecycle("start"),
 
-    "POST /db/:id/query": owned(true, async (row, req) => queryDb(row, await req.json().catch(() => null))),
+    "POST /db/:id/query": withAccess("member", true, async (row, req) =>
+        queryDb(row, await req.json().catch(() => null)),
+    ),
 };

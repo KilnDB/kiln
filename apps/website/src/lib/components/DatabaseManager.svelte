@@ -1,7 +1,22 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { goto } from "$app/navigation";
-    import { ArrowLeft, Check, Copy, Eye, EyeOff, Pause, Play, RotateCw, Terminal, Trash2 } from "lucide-svelte";
+    import {
+        ArrowLeft,
+        Check,
+        Copy,
+        Eye,
+        EyeOff,
+        LogOut,
+        Pause,
+        Play,
+        RotateCw,
+        Terminal,
+        Trash2,
+        Table2,
+    } from "lucide-svelte";
+    import SharingPanel from "../../lib/components/SharingPanel.svelte";
+        import WebhookPanel from "../../lib/components/WebhookPanel.svelte";
     import { confirmDialog } from "../../lib/confirm.svelte";
     import { api, copyText, errMsg, fmtDate, type Db, type DbType } from "../../lib/api";
 
@@ -27,6 +42,13 @@
     let running = $state(false);
     let queryError = $state("");
     let result = $state<any>(null);
+
+    let role = $derived(db?.role ?? null);
+    let isOwner = $derived(role === null || role === "owner");
+    let canEdit = $derived(role === null || role === "owner" || role === "manager");
+    let canShare = $derived(apiBase === "/db" && (role === "owner" || role === "manager"));
+
+    let canWebhook = $derived(apiBase === "/db" && role === "owner");
 
     let rows = $derived<Record<string, unknown>[] | null>(
         Array.isArray(result?.rows) && result.rows.length ? result.rows : null,
@@ -96,7 +118,7 @@
         error = "";
         try {
             const r = await api<{ database: Db }>(`${apiBase}/${db.id}/edit`, { method: "PATCH", json });
-            setDb(r.database);
+            setDb({ ...r.database, role: db.role });
             await goto(`${routeBase}/${r.database.id}`, { replaceState: true });
         } catch (e) {
             error = errMsg(e);
@@ -110,9 +132,9 @@
         const target = db;
         const ok = await confirmDialog({
             title: `Delete "${target.name}"?`,
-            message: owner
+            message: owner && !target.role
                 ? `This permanently destroys @${owner.username}'s database and all of its data.`
-                : "This removes the container and all of its data for good.",
+                : "This removes the container and all of its data for good, and everyone it's shared with loses access.",
             confirmLabel: "Delete database",
             danger: true,
         });
@@ -121,6 +143,27 @@
         busy = "delete";
         try {
             await api(`${apiBase}/${target.id}/delete`, { method: "DELETE" });
+            await goto(routeBase);
+        } catch (e) {
+            error = errMsg(e);
+            busy = "";
+        }
+    }
+
+    async function leave() {
+        if (!db) return;
+        const target = db;
+        const ok = await confirmDialog({
+            title: `Leave "${target.name}"?`,
+            message: "You'll lose access to it. You'd need a new invite link to get back in.",
+            confirmLabel: "Leave",
+            danger: true,
+        });
+        if (!ok) return;
+
+        busy = "leave";
+        try {
+            await api(`/db/${target.id}/members/me`, { method: "DELETE" });
             await goto(routeBase);
         } catch (e) {
             error = errMsg(e);
@@ -180,7 +223,9 @@
         <div>
             <h1>{db.name}</h1>
             <p class="sub">{db.type} · {db.id} · created {fmtDate(db.created_at)}</p>
-            {#if owner}
+            {#if db.role && db.role !== "owner"}
+                <p class="sub">Shared with you by @{owner?.username} · you're a {db.role}</p>
+            {:else if !db.role && owner}
                 <p class="sub">
                     Owned by <a class="owner" href={`/dashboard/admin/users/${owner.id}`}>@{owner.username}</a>
                     · user id {owner.id}
@@ -188,6 +233,11 @@
             {/if}
         </div>
         <div class="row">
+            {#if db.type === "postgres" || db.type === "sqlite"}
+                <a class="btn sm" href={apiBase === "/db" ? `/studio/${db.id}` : `/studio/admin/${db.id}`}>
+                    <Table2 size={16} /> Studio
+                </a>
+            {/if}
             <span class="badge {db.status}">{db.status}</span>
             {#if db.status === "running"}
                 <button class="btn ghost sm" disabled={!!busy} onclick={() => control("pause")}>
@@ -292,27 +342,44 @@
         {/if}
     </section>
 
-    <section class="panel">
-        <h2>Settings</h2>
-        <div class="row">
-            <label class="field">
-                <span>Name</span>
-                <input bind:value={newName} maxlength="40" />
-            </label>
-            <label class="field">
-                <span>ID (3-32 chars: a-z, 0-9, -)</span>
-                <input bind:value={newId} maxlength="32" />
-            </label>
-            <button class="btn" disabled={saving} onclick={save}>{saving ? "Saving…" : "Save"}</button>
-        </div>
-    </section>
+    {#if canEdit}
+        <section class="panel">
+            <h2>Settings</h2>
+            <div class="row">
+                <label class="field">
+                    <span>Name</span>
+                    <input bind:value={newName} maxlength="40" />
+                </label>
+                <label class="field">
+                    <span>ID (3-32 chars: a-z, 0-9, -)</span>
+                    <input bind:value={newId} maxlength="32" />
+                </label>
+                <button class="btn" disabled={saving} onclick={save}>{saving ? "Saving…" : "Save"}</button>
+            </div>
+        </section>
+    {/if}
+
+    {#if canShare}
+        <SharingPanel dbId={db.id} role={db.role ?? "owner"} />
+        {#if canWebhook}
+            <WebhookPanel dbId={db.id} />
+        {/if}
+    {/if}
 
     <section class="panel">
-        <h2>Danger zone</h2>
-        <p>Deleting removes the container and its data for good.</p>
-        <button class="btn danger" disabled={!!busy} onclick={remove}>
-            <Trash2 size={16} /> {busy === "delete" ? "Deleting…" : "Delete database"}
-        </button>
+        {#if isOwner}
+            <h2>Danger zone</h2>
+            <p>Deleting removes the container and its data for good.</p>
+            <button class="btn danger" disabled={!!busy} onclick={remove}>
+                <Trash2 size={16} /> {busy === "delete" ? "Deleting…" : "Delete database"}
+            </button>
+        {:else}
+            <h2>Leave</h2>
+            <p>You'll lose access to this database. You'd need a new invite link to get back in.</p>
+            <button class="btn danger" disabled={!!busy} onclick={leave}>
+                <LogOut size={16} /> {busy === "leave" ? "Leaving…" : "Leave database"}
+            </button>
+        {/if}
     </section>
 {/if}
 

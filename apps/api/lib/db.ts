@@ -78,4 +78,28 @@ export async function migrate() {
         )
     `
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT`;
+
+    await sql`
+        CREATE TABLE IF NOT EXISTS database_members (
+            db_id       TEXT NOT NULL REFERENCES databases(id) ON UPDATE CASCADE ON DELETE CASCADE,
+            user_id     BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            role        TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('member', 'manager')),
+            created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+            PRIMARY KEY (db_id, user_id)
+        )
+    `;
+
+    await sql`
+        CREATE TABLE IF NOT EXISTS database_invites (
+            id          TEXT PRIMARY KEY,
+            token_hash  TEXT UNIQUE NOT NULL,
+            db_id       TEXT NOT NULL REFERENCES databases(id) ON UPDATE CASCADE ON DELETE CASCADE,
+            created_by  BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            expires_at  TIMESTAMPTZ NOT NULL,
+            created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+    `;
+
+    await sql`CREATE INDEX IF NOT EXISTS database_invites_db_idx ON database_invites (db_id)`;
+    await sql`ALTER TABLE databases ADD COLUMN IF NOT EXISTS webhook_url TEXT`;
 }
