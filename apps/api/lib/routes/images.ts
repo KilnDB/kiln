@@ -1,12 +1,13 @@
 import { sql } from "../db";
 import { env } from "../env";
 import { hasBadOrigin, type Handler } from "../http";
-import { getSessionUser } from "../auth/session";
+import { getAuthUser } from "../auth/apikeys";
 import {
     ProcessorRejectedError,
     deleteFromProcessor,
     sendToProcessor,
 } from "../services/processor";
+import { classify, cleanName, limitFor, looksRight, typeList } from "../services/filetypes";
 
 const ID_PATTERN = /^[a-f0-9]{32}$/;
 
@@ -17,15 +18,17 @@ function intParam(value: string | null, min: number, max: number, fallback: numb
 }
 
 export const imagesRoutes: Record<string, Handler> = {
+    "GET /images/types": () => Response.json({ types: typeList() }),
+
     "GET /images": async (req, url) => {
-        const user = await getSessionUser(req);
+        const user = await getAuthUser(req);
         if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
         const limit = intParam(url.searchParams.get("limit"), 1, 100, 50);
         const offset = intParam(url.searchParams.get("offset"), 0, 1_000_000, 0);
 
         const rows = await sql`
-            SELECT id, variants, created_at
+            SELECT id, variants, created_at, name, mime, kind
             FROM images
             WHERE user_id = ${user.id}
             ORDER BY created_at DESC, id
@@ -43,7 +46,7 @@ export const imagesRoutes: Record<string, Handler> = {
             return Response.json({ error: "Forbidden" }, { status: 403 });
         }
 
-        const user = await getSessionUser(req);
+        const user = await getAuthUser(req);
         if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
         let file: unknown;
@@ -65,21 +68,45 @@ export const imagesRoutes: Record<string, Handler> = {
             return Response.json({ error: "File too large" }, { status: 413 });
         }
 
+        const info = classify(file.name);
+        if (!info) {
+            return Response.json(
+                { error: "That file type isn't allowed, see GET /images/types for the list" },
+                { status: 415 },
+            );
+        }
+
+        const limit = limitFor(info.kind);
+        if (file.size > limit) {
+            return Response.json(
+                { error: `${info.kind} files can be up to ${Math.round(limit / 1024 / 1024)} MB` },
+                { status: 413 },
+            );
+        }
+
+        if (!(await looksRight(file, info.ext))) {
+            return Response.json(
+                { error: `That doesn't look like a real .${info.ext} file` },
+                { status: 415 },
+            );
+        }
+
         let processed;
         try {
-            processed = await sendToProcessor(file);
+            processed = await sendToProcessor(file, { kind: info.kind, mime: info.mime });
         } catch (err) {
             if (err instanceof ProcessorRejectedError) {
                 return Response.json({ error: err.message }, { status: err.status });
             }
             console.error("Image processor failed:", err);
-            return Response.json({ error: "Image service unavailable" }, { status: 502 });
+            return Response.json({ error: "File service unavailable" }, { status: 502 });
         }
 
         const [image] = await sql`
-            INSERT INTO images (id, user_id, variants)
-            VALUES (${processed.id}, ${user.id}, ${JSON.stringify(processed.variants)}::text::jsonb)
-            RETURNING id, variants, created_at
+            INSERT INTO images (id, user_id, variants, name, mime, kind)
+            VALUES (${processed.id}, ${user.id}, ${JSON.stringify(processed.variants)}::text::jsonb,
+                    ${cleanName(file.name)}, ${info.mime}, ${info.kind})
+            RETURNING id, variants, created_at, name, mime, kind
         `;
 
         return Response.json({ image }, { status: 201 });
@@ -90,7 +117,7 @@ export const imagesRoutes: Record<string, Handler> = {
             return Response.json({ error: "Forbidden" }, { status: 403 });
         }
 
-        const user = await getSessionUser(req);
+        const user = await getAuthUser(req);
         if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
         const id = ctx.params.id ?? "";
@@ -107,7 +134,7 @@ export const imagesRoutes: Record<string, Handler> = {
             await deleteFromProcessor(id);
         } catch (err) {
             console.error("Image processor delete failed:", err);
-            return Response.json({ error: "Image service unavailable" }, { status: 502 });
+            return Response.json({ error: "File service unavailable" }, { status: 502 });
         }
 
         await sql`DELETE FROM images WHERE id = ${id} AND user_id = ${user.id}`;

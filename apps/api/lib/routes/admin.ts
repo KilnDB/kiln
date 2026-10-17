@@ -112,7 +112,7 @@ export const adminRoutes: Record<string, Handler> = {
         const offset = intParam(url.searchParams.get("offset"), 0, 1_000_000, 0);
 
         const rows = await sql`
-            SELECT id, variants, created_at
+            SELECT id, variants, created_at, name, mime, kind
             FROM images
             WHERE user_id = ${userId}
             ORDER BY created_at DESC, id

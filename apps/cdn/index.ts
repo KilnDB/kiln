@@ -1,5 +1,5 @@
 import { env } from "./lib/env";
-import { notFound, preflight, serveImage } from "./lib/serve";
+import { notFound, preflight, serveFile, serveImage } from "./lib/serve";
 
 Bun.serve({
     port: env.PORT,
@@ -20,6 +20,8 @@ Bun.serve({
                 });
             } else if (url.pathname.startsWith("/images/")) {
                 res = await serveImage(req, url.pathname);
+            } else if (url.pathname.startsWith("/files/")) {
+                res = await serveFile(req, url.pathname);
             } else {
                 res = notFound();
             }

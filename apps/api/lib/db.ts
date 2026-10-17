@@ -102,4 +102,11 @@ export async function migrate() {
 
     await sql`CREATE INDEX IF NOT EXISTS database_invites_db_idx ON database_invites (db_id)`;
     await sql`ALTER TABLE databases ADD COLUMN IF NOT EXISTS webhook_url TEXT`;
+
+    await sql`
+        ALTER TABLE images
+            ADD COLUMN IF NOT EXISTS name TEXT,
+            ADD COLUMN IF NOT EXISTS mime TEXT,
+            ADD COLUMN IF NOT EXISTS kind TEXT
+    `;
 }

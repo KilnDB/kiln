@@ -1,20 +1,37 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { Check, Trash2, Upload } from "lucide-svelte";
-    import { api, copyText, errMsg, fmtBytes, fmtDate, type CdnImage } from "../../../lib/api";
+    import FileThumb from "../../../lib/components/FileThumb.svelte";
     import { confirmDialog } from "../../../lib/confirm.svelte";
+    import { api, copyText, errMsg, fmtBytes, fmtDate, type CdnImage } from "../../../lib/api";
+
+    type FileType = { ext: string; kind: string; mime: string; maxBytes: number };
 
     const LIMIT = 24;
 
     let images = $state<CdnImage[]>([]);
+    let types = $state<FileType[]>([]);
     let loaded = $state(false);
     let hasMore = $state(false);
     let loadingMore = $state(false);
     let error = $state("");
-    let uploading = $state(false);
+    let uploading = $state("");
     let dragging = $state(false);
     let copied = $state("");
     let input = $state<HTMLInputElement>();
+
+    let accept = $derived(types.map((t) => `.${t.ext}`).join(","));
+
+    /* "Image · up to 10 MB · png, jpg …" per kind, for the help text */
+    let groups = $derived.by(() => {
+        const map = new Map<string, { exts: string[]; max: number }>();
+        for (const t of types) {
+            const g = map.get(t.kind) ?? { exts: [], max: t.maxBytes };
+            g.exts.push(t.ext);
+            map.set(t.kind, g);
+        }
+        return [...map.entries()];
+    });
 
     const variants = (img: CdnImage) =>
         Object.entries(img.variants).sort(([, a], [, b]) => a.width - b.width);
@@ -35,24 +52,48 @@
         }
     }
 
-    onMount(load);
+    onMount(async () => {
+        load();
+        try {
+            types = (await api<{ types: FileType[] }>("/images/types")).types;
+        } catch {}
+    });
+
+    function problem(file: File): string | null {
+        if (!types.length) return null;
+        const ext = file.name.includes(".") ? file.name.split(".").pop()!.toLowerCase() : "";
+        const t = types.find((x) => x.ext === ext);
+        if (!t) return "that file type isn't allowed";
+        if (file.size > t.maxBytes) return `${t.kind} files can be up to ${fmtBytes(t.maxBytes)}`;
+        return null;
+    }
 
     async function upload(files: FileList | File[]) {
-        uploading = true;
+        const list = [...files];
+        const failed: string[] = [];
         error = "";
-        try {
-            for (const file of files) {
+
+        for (const [i, file] of list.entries()) {
+            const bad = problem(file);
+            if (bad) {
+                failed.push(`${file.name}: ${bad}`);
+                continue;
+            }
+
+            uploading = list.length > 1 ? `Uploading ${i + 1} of ${list.length}…` : "Uploading…";
+            try {
                 const fd = new FormData();
                 fd.append("file", file);
                 const r = await api<{ image: CdnImage }>("/images", { method: "POST", body: fd });
                 images = [r.image, ...images];
+            } catch (e) {
+                failed.push(`${file.name}: ${errMsg(e)}`);
             }
-        } catch (e) {
-            error = errMsg(e);
-        } finally {
-            uploading = false;
-            if (input) input.value = "";
         }
+
+        uploading = "";
+        if (failed.length) error = failed.join("\n");
+        if (input) input.value = "";
     }
 
     function onDrop(e: DragEvent) {
@@ -63,7 +104,7 @@
 
     async function remove(img: CdnImage) {
         const ok = await confirmDialog({
-            title: "Delete this image?",
+            title: "Delete this file?",
             message: "Its links will stop working.",
             confirmLabel: "Delete",
             danger: true,
@@ -84,16 +125,18 @@
             setTimeout(() => (copied = copied === key ? "" : copied), 1500);
         }
     }
+
+    const dims = (v: { width: number; height: number }) => (v.width ? ` · ${v.width}×${v.height}` : "");
 </script>
 
 <div class="page-head">
     <div>
         <h1>CDN</h1>
-        <p class="sub">Upload images and get fast links to every size.</p>
+        <p class="sub">Upload files and get fast links to them.</p>
     </div>
 </div>
 
-{#if error}<div class="alert">{error}</div>{/if}
+{#if error}<div class="alert" style="white-space: pre-line">{error}</div>{/if}
 
 <label
     class="drop"
@@ -106,18 +149,30 @@
     ondrop={onDrop}
 >
     <Upload size={26} />
-    <strong>{uploading ? "Uploading…" : "Drop images here or click to upload"}</strong>
-    <span class="note">Max size is set by the server.</span>
+    <strong>{uploading || "Drop files here or click to upload"}</strong>
     <input
         bind:this={input}
         type="file"
-        accept="image/*"
+        {accept}
         multiple
         hidden
-        disabled={uploading}
+        disabled={!!uploading}
         onchange={(e) => e.currentTarget.files && upload(e.currentTarget.files)}
     />
 </label>
+
+{#if groups.length}
+    <details class="types">
+        <summary>Allowed files</summary>
+        <ul>
+            {#each groups as [kind, g]}
+                <li>
+                    <strong>{kind}</strong> · up to {fmtBytes(g.max)} · <span>{g.exts.join(", ")}</span>
+                </li>
+            {/each}
+        </ul>
+    </details>
+{/if}
 
 {#if !loaded}
     <p class="empty">Loading…</p>
@@ -126,21 +181,19 @@
 {:else}
     <div class="gallery">
         {#each images as img (img.id)}
-            {@const vs = variants(img)}
             <article class="panel item">
-                {#if vs[0]}
-                    <div class="thumb"><img src={vs[0][1].url} alt="" loading="lazy" /></div>
-                {/if}
-                <p class="note">{img.id.slice(0, 8)} · {fmtDate(img.created_at)}</p>
+                <FileThumb file={img} />
+                <p class="note name" title={img.name ?? img.id}>{img.name ?? img.id.slice(0, 8)}</p>
+                <p class="note">{fmtDate(img.created_at)}</p>
                 <div class="chips">
-                    {#each vs as [name, v]}
+                    {#each variants(img) as [name, v]}
                         <button
                             class="btn ghost sm"
                             title="Copy link"
                             onclick={() => copy(`${img.id}:${name}`, v.url)}
                         >
                             {#if copied === `${img.id}:${name}`}<Check size={14} />{/if}
-                            {name} · {v.width}×{v.height} · {fmtBytes(v.bytes)}
+                            {name}{dims(v)} · {fmtBytes(v.bytes)}
                         </button>
                     {/each}
                 </div>
@@ -167,7 +220,7 @@
         align-items: center;
         gap: 0.35rem;
         padding: 2rem 1rem;
-        margin-bottom: 1.75rem;
+        margin-bottom: 0.75rem;
         border: 2px dashed var(--line);
         border-radius: 22px;
         text-align: center;
@@ -181,6 +234,26 @@
         background: var(--card);
     }
 
+    .types {
+        margin-bottom: 1.75rem;
+        color: var(--muted);
+        font-size: 0.9rem;
+    }
+
+    .types summary {
+        cursor: pointer;
+    }
+
+    .types ul {
+        margin: 0.5rem 0 0;
+        padding-left: 1.2rem;
+    }
+
+    .types strong {
+        color: var(--fg);
+        text-transform: capitalize;
+    }
+
     .gallery {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -190,28 +263,21 @@
     .item {
         display: flex;
         flex-direction: column;
-        gap: 0.6rem;
+        gap: 0.5rem;
         margin: 0;
         padding: 1rem;
     }
 
-    .thumb {
-        display: grid;
-        place-items: center;
-        aspect-ratio: 4 / 3;
-        border-radius: 14px;
-        background: var(--bg);
-        overflow: hidden;
-    }
-
-    .thumb img {
-        max-width: 100%;
-        max-height: 100%;
-        object-fit: contain;
-    }
-
     .item p {
         margin: 0;
+    }
+
+    .name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--fg);
+        font-weight: 600;
     }
 
     .chips {

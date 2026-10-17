@@ -369,8 +369,9 @@ export const operations: Operation[] = [
         method: "post",
         path: "/images",
         tag: "CDN",
-        summary: "Upload an image",
-        description: "Multipart form with a `file` field. The server enforces a maximum size.",
+        summary: "Upload a file",
+        description:
+            "Multipart form with a `file` field. Images, video, audio, PDFs and text files, fonts and zip archives are allowed, and each kind has its own size limit. See GET /images/types for the full list.",
         auth: "any",
         body: {
             contentType: "multipart/form-data",

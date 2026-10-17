@@ -42,7 +42,16 @@ export type Member = {
 export type Invite = { id: string; created_by: string; created_at: string; expires_at: string };
 
 export type Variant = { url: string; width: number; height: number; bytes: number };
-export type CdnImage = { id: string; variants: Record<string, Variant>; created_at: string };
+
+export type CdnImage = {
+    id: string;
+    variants: Record<string, Variant>;
+    created_at: string;
+    name?: string | null;
+    mime?: string | null;
+    kind?: string | null;
+};
+
 export type ApiKeyInfo = { prefix: string; created_at: string; last_used_at: string | null };
 
 export class ApiError extends Error {

@@ -3,6 +3,7 @@
     import { page } from "$app/state";
     import { ArrowLeft, ExternalLink, Trash2 } from "lucide-svelte";
     import Select from "#lib/components/Select.svelte";
+    import FileThumb from "#lib/components/FileThumb.svelte";
     import { confirmDialog } from "../../../../../lib/confirm.svelte";
     import { api, errMsg, fmtDate, type CdnImage, type Db } from "../../../../../lib/api";
 
@@ -214,10 +215,8 @@
                 {#each images as img (img.id)}
                     {@const vs = variants(img)}
                     <article class="item">
-                        {#if vs[0]}
-                            <div class="thumb"><img src={vs[0][1].url} alt="" loading="lazy" /></div>
-                        {/if}
-                        <p class="note">{img.id.slice(0, 8)} · {fmtDate(img.created_at)}</p>
+                        <FileThumb file={img} />
+                        <p class="note">{img.name ?? img.id.slice(0, 8)} · {fmtDate(img.created_at)}</p>
                         <div class="row">
                             {#if vs.at(-1)}
                                 <a class="btn ghost sm" href={vs.at(-1)![1].url} target="_blank" rel="noreferrer">
@@ -309,12 +308,6 @@
         border-radius: 12px;
         background: var(--bg);
         overflow: hidden;
-    }
-
-    .thumb img {
-        max-width: 100%;
-        max-height: 100%;
-        object-fit: contain;
     }
 
     .item p {
