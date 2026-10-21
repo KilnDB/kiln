@@ -1,4 +1,11 @@
 # kiln
+# BRODY IF YOU ARE READING THIS, I NEED YOU TO DO SOMETHING TO SAVE MY BOREDOM
+## Please self host https://github.com/openfrontio/OpenFrontIO
+### IT USES NODE.JS AND DOCKER! i know you *like* em~!
+### CLONE IT AND USE ```npm run inst```!!!!!
+## HOST IT UNDER ITSBOSHYTIME!
+## PLEASE BRO 😭
+## I LOVE THIS GAME!!!!!
 
 Kiln is a database hosting service designed to make hosting and managing databases simple. We plan to support SQLite, PostgreSQL, MongoDB, Redis, and other database engines, with future plans for container hosting, CDN hosting, and more.
 
