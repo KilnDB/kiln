@@ -71,3 +71,10 @@ export async function fetchGithubUser(token: string): Promise<GithubUser> {
     }
     return user;
 }
+
+export async function fetchVerifiedEmails(token: string): Promise<string[]> {
+    const res = await fetch("https://api.github.com/user/emails", { headers: githubHeaders(token) });
+    if (!res.ok) return [];
+    const emails = (await res.json()) as { email: string; verified: boolean }[];
+    return emails.filter((e) => e.verified).map((e) => e.email.toLowerCase());
+}

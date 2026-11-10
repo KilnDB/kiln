@@ -293,6 +293,11 @@
     border-color: rgba(255, 138, 128, 0.4);
 }
 
+.dash .badge.beta {
+    color: #7fb5ff;
+    border-color: rgba(127, 181, 255, 0.4);
+}
+
 @media (max-width: 560px) {
     .dash .kv {
         grid-template-columns: 1fr auto;

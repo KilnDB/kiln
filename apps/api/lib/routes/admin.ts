@@ -14,6 +14,20 @@ import {
     queryDb,
     setDbStatus,
 } from "../services/dbops";
+import { runner } from "../services/runner";
+import {
+    CEILING,
+    LimitError,
+    PLANS,
+    getUsage,
+    numOrNull,
+    overrideColumn,
+    parseLimit,
+    parseOverride,
+    resolveLimits,
+} from "../services/limits";
+import { EMAIL_RE, hashToken, inviteUrl, newToken } from "../services/beta";
+import { purgeUser } from "../services/purge";
 
 const USER_ID_RE = /^\d{1,18}$/;
 const IMAGE_ID_RE = /^[a-f0-9]{32}$/;
@@ -94,10 +108,15 @@ export const adminRoutes: Record<string, Handler> = {
             SELECT count(*)::int AS count FROM images WHERE user_id = ${userId}
         `;
 
+        const [info, usage] = await Promise.all([resolveLimits(userId), getUsage(userId)]);
+
         return Response.json({
             user,
             databases: databases.map((d: DbRow) => dbView(d)),
             imageCount: count,
+            plan: info.plan,
+            limits: { plan: info.planLimits, overrides: info.overrides, effective: info.limits },
+            usage,
         });
     },
 
@@ -131,8 +150,8 @@ export const adminRoutes: Record<string, Handler> = {
 
         const body = (await req.json().catch(() => null)) as { role?: unknown } | null;
         const role = body?.role;
-        if (role !== null && role !== "admin" && role !== "banned") {
-            return err("role must be 'admin', 'banned' or null", 400);
+        if (role !== null && role !== "admin" && role !== "banned" && role !== "beta") {
+            return err("role must be 'admin', 'beta', 'banned' or null", 400);
         }
 
         const [user] = await sql`
@@ -161,6 +180,8 @@ export const adminRoutes: Record<string, Handler> = {
                     failed++;
                 }
             }
+            const apps = await sql`SELECT id FROM apps WHERE user_id = ${userId}`;
+            for (const a of apps as { id: string }[]) await runner.stop(a.id).catch(() => {});
         }
 
         return Response.json({ user, paused, failed });
@@ -227,5 +248,183 @@ export const adminRoutes: Record<string, Handler> = {
 
         await sql`DELETE FROM images WHERE id = ${id}`;
         return new Response(null, { status: 204 });
+    },
+
+    "GET /admin/limits": async (req) => {
+        const admin = await requireAdmin(req, false);
+        if (admin instanceof Response) return admin;
+
+        const rows = await sql`
+            SELECT role, max_databases, max_apps, max_cdn_bytes FROM role_limits
+            ORDER BY CASE role WHEN 'default' THEN 0 WHEN 'beta' THEN 1 ELSE 2 END
+        `;
+        return Response.json({
+            roles: rows.map((r: any) => ({
+                role: r.role,
+                databases: numOrNull(r.max_databases),
+                apps: numOrNull(r.max_apps),
+                cdn_bytes: numOrNull(r.max_cdn_bytes),
+            })),
+        });
+    },
+
+    "PATCH /admin/limits/:role": async (req, _url, ctx) => {
+        const admin = await requireAdmin(req, true);
+        if (admin instanceof Response) return admin;
+
+        const role = ctx.params.role ?? "";
+        if (!(PLANS as readonly string[]).includes(role)) return err("Not found", 404);
+
+        const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+        if (!body) return err("Expected a JSON body", 400);
+
+        const [cur] = await sql`SELECT max_databases, max_apps, max_cdn_bytes FROM role_limits WHERE role = ${role}`;
+
+        try {
+            const databases =
+                "databases" in body ? parseLimit(body.databases, CEILING.databases, "databases") : numOrNull(cur?.max_databases);
+            const apps = "apps" in body ? parseLimit(body.apps, CEILING.apps, "apps") : numOrNull(cur?.max_apps);
+            const cdn =
+                "cdn_bytes" in body ? parseLimit(body.cdn_bytes, CEILING.cdn_bytes, "cdn_bytes") : numOrNull(cur?.max_cdn_bytes);
+
+            await sql`
+                UPDATE role_limits SET max_databases = ${databases}, max_apps = ${apps}, max_cdn_bytes = ${cdn}
+                WHERE role = ${role}
+            `;
+        } catch (e) {
+            if (e instanceof LimitError) return err(e.message, 400);
+            throw e;
+        }
+        return Response.json({ ok: true });
+    },
+
+    "PATCH /admin/users/:userId/limits": async (req, _url, ctx) => {
+        const admin = await requireAdmin(req, true);
+        if (admin instanceof Response) return admin;
+
+        const userId = ctx.params.userId ?? "";
+        if (!USER_ID_RE.test(userId)) return err("Not found", 404);
+
+        const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+        if (!body) return err("Expected a JSON body", 400);
+
+        const [cur] = await sql`SELECT max_databases, max_apps, max_cdn_bytes FROM users WHERE id = ${userId}`;
+        if (!cur) return err("Not found", 404);
+
+        try {
+            const databases =
+                "databases" in body
+                    ? overrideColumn(parseOverride(body.databases, CEILING.databases, "databases"))
+                    : numOrNull(cur.max_databases);
+            const apps =
+                "apps" in body ? overrideColumn(parseOverride(body.apps, CEILING.apps, "apps")) : numOrNull(cur.max_apps);
+            const cdn =
+                "cdn_bytes" in body
+                    ? overrideColumn(parseOverride(body.cdn_bytes, CEILING.cdn_bytes, "cdn_bytes"))
+                    : numOrNull(cur.max_cdn_bytes);
+
+            await sql`
+                UPDATE users SET max_databases = ${databases}, max_apps = ${apps}, max_cdn_bytes = ${cdn}, updated_at = now()
+                WHERE id = ${userId}
+            `;
+        } catch (e) {
+            if (e instanceof LimitError) return err(e.message, 400);
+            throw e;
+        }
+        return Response.json({ ok: true });
+    },
+
+    "GET /admin/beta": async (req) => {
+        const admin = await requireAdmin(req, false);
+        if (admin instanceof Response) return admin;
+
+        const rows = await sql`
+            SELECT i.id, i.email, i.note, i.created_at, i.expires_at, i.used_at,
+                   cb.username AS created_by, ub.username AS used_by
+            FROM beta_invites i
+            LEFT JOIN users cb ON cb.id = i.created_by
+            LEFT JOIN users ub ON ub.id = i.used_by
+            ORDER BY i.created_at DESC
+            LIMIT 100
+        `;
+        const now = Date.now();
+        return Response.json({
+            invites: rows.map((r: any) => ({
+                ...r,
+                status: r.used_at ? "used" : new Date(r.expires_at).getTime() < now ? "expired" : "pending",
+            })),
+        });
+    },
+
+    "POST /admin/beta": async (req) => {
+        const admin = await requireAdmin(req, true);
+        if (admin instanceof Response) return admin;
+
+        const body = (await req.json().catch(() => null)) as { email?: unknown; note?: unknown; days?: unknown } | null;
+
+        const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+        if (email.length > 254 || !EMAIL_RE.test(email)) return err("Enter a valid email address", 400);
+
+        const days = Math.min(30, Math.max(1, Math.floor(Number(body?.days ?? 7)) || 7));
+        const note = typeof body?.note === "string" && body.note.trim() ? body.note.trim().slice(0, 200) : null;
+
+        const [{ open }] = await sql`
+            SELECT count(*)::int AS open FROM beta_invites WHERE used_at IS NULL AND expires_at > now()
+        `;
+        if (open >= 200) return err("There are already 200 open invites, revoke some first", 400);
+
+        const token = newToken();
+        const id = Buffer.from(crypto.getRandomValues(new Uint8Array(8))).toString("hex");
+        const [invite] = await sql`
+            INSERT INTO beta_invites (id, token_hash, email, note, created_by, expires_at)
+            VALUES (${id}, ${hashToken(token)}, ${email}, ${note}, ${admin.id}, now() + ${days} * interval '1 day')
+            RETURNING expires_at
+        `;
+
+        return Response.json(
+            { invite: { id, email, url: inviteUrl(token), expires_at: invite.expires_at } },
+            { status: 201 },
+        );
+    },
+
+    "DELETE /admin/beta/:id": async (req, _url, ctx) => {
+        const admin = await requireAdmin(req, true);
+        if (admin instanceof Response) return admin;
+
+        const id = ctx.params.id ?? "";
+        if (!/^[a-f0-9]{16}$/.test(id)) return err("Not found", 404);
+
+        const gone = await sql`DELETE FROM beta_invites WHERE id = ${id} AND used_at IS NULL RETURNING id`;
+        if (gone.length === 0) return err("Not found", 404);
+        return new Response(null, { status: 204 });
+    },
+
+    "DELETE /admin/users/:userId": async (req, _url, ctx) => {
+        const admin = await requireAdmin(req, true);
+        if (admin instanceof Response) return admin;
+
+        const userId = ctx.params.userId ?? "";
+        if (!USER_ID_RE.test(userId)) return err("Not found", 404);
+        if (userId === String(admin.id)) return err("You can't delete your own account here", 400);
+
+        const [target] = await sql`SELECT id, username, role FROM users WHERE id = ${userId}`;
+        if (!target) return err("Not found", 404);
+        if (target.role === "admin") return err("Remove their admin role first", 409);
+
+        const body = (await req.json().catch(() => null)) as { confirm?: unknown; force?: unknown } | null;
+        if (body?.confirm !== target.username) {
+            return err(`Type their username (${target.username}) to confirm`, 400);
+        }
+
+        console.log(`[admin] ${admin.username} deleting user ${target.username} (${target.id})`);
+
+        const result = await purgeUser(userId, body?.force === true);
+        if (!result.ok) {
+            return Response.json(
+                { error: "Some of their things couldn't be removed", detail: result.failures.join("\n") },
+                { status: 502 },
+            );
+        }
+        return Response.json({ ok: true, deleted: result.counts });
     },
 };

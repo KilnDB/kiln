@@ -108,7 +108,7 @@
 
     .db:hover {
         border-color: var(--accent);
-        transform: translateY(-3px);
+        /* transform: translateY(-3px); */
     }
 
     .top {

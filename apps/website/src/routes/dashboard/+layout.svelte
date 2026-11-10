@@ -13,8 +13,10 @@
         LayoutDashboard,
         LogOut,
         Shield,
+        Box,
     } from "lucide-svelte";
     import "#lib/dashboard.css";
+    import BetaWelcome from "#lib/components/BetaWelcome.svelte";
 
     let { children } = $props();
 
@@ -22,6 +24,7 @@
         { href: "/dashboard", label: "Overview", icon: LayoutDashboard, exact: true },
         { href: "/dashboard/databases", label: "Databases", icon: DatabaseIcon, exact: false },
         { href: "/dashboard/cdn", label: "CDN", icon: ImageIcon, exact: false },
+        { href: "/dashboard/apps", label: "Apps", icon: Box, exact: false },
         { href: "/dashboard/api-key", label: "API key", icon: KeyRound, exact: false },
     ];
 
@@ -91,6 +94,7 @@
     {/if}
 
     <ConfirmDialog />
+    <BetaWelcome />
 </div>
 
 <style>

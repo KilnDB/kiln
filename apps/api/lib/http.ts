@@ -1,4 +1,5 @@
 import { env } from "./env";
+import { dbAllowsOrigin } from "./services/origins";
 
 export type RequestContext = {
     ip: string | null;
@@ -11,21 +12,58 @@ export type Handler = (
     ctx: RequestContext,
 ) => Response | Promise<Response>;
 
-const corsHeaders = {
-    "Access-Control-Allow-Origin": env.FRONTEND_URL,
-    "Access-Control-Allow-Credentials": "true",
+const primary = new URL(env.FRONTEND_URL).origin;
+const allowed = new Set([primary, ...env.ALLOWED_ORIGINS]);
+
+console.log(`CORS allows: ${[...allowed].join(", ")}`);
+
+export const isPrimaryOrigin = (origin: string) => origin === primary;
+export const isGloballyAllowed = (origin: string) => allowed.has(origin);
+export const usesApiKey = (req: Request) => /^bearer\s+kiln_/i.test(req.headers.get("authorization") ?? "");
+
+const baseHeaders = {
     "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Max-Age": "600",
     Vary: "Origin",
 };
 
-export function preflight() {
-    return new Response(null, { status: 204, headers: corsHeaders });
+function corsFor(origin: string | null): Record<string, string> {
+    if (!origin || !allowed.has(origin)) return { Vary: "Origin" };
+    return {
+        ...baseHeaders,
+        "Access-Control-Allow-Origin": origin,
+        ...(origin === primary ? { "Access-Control-Allow-Credentials": "true" } : {}),
+    };
 }
 
-export function withCors(response: Response) {
+const QUERY_PATH = /^\/db\/([a-z0-9][a-z0-9-]{2,31})\/query$/;
+
+const deny = () =>
+    Response.json({ error: "Origin not allowed" }, { status: 403, headers: { Vary: "Origin" } });
+
+export async function preflight(req: Request, url: URL) {
+    const origin = req.headers.get("origin");
+    if (!origin || origin === primary) return new Response(null, { status: 204, headers: corsFor(origin) });
+
+    const query = QUERY_PATH.exec(url.pathname);
+    if (query) {
+        if (await dbAllowsOrigin(query[1]!, origin, allowed.has(origin))) {
+            return new Response(null, {
+                status: 204,
+                headers: { ...baseHeaders, "Access-Control-Allow-Origin": origin },
+            });
+        }
+        return deny();
+    }
+
+    if (allowed.has(origin)) return new Response(null, { status: 204, headers: corsFor(origin) });
+    return deny();
+}
+
+export function withCors(req: Request, response: Response) {
     const headers = new Headers(response.headers);
-    for (const [key, value] of Object.entries(corsHeaders)) {
+    for (const [key, value] of Object.entries(corsFor(req.headers.get("origin")))) {
         headers.set(key, value);
     }
     return new Response(response.body, {
@@ -69,5 +107,7 @@ export function serializeCookie(
 
 export function hasBadOrigin(req: Request): boolean {
     const origin = req.headers.get("origin");
-    return origin !== null && origin !== env.FRONTEND_URL;
+    if (origin === null) return false;
+    if (origin === primary) return false;
+    return !(allowed.has(origin) && usesApiKey(req));
 }

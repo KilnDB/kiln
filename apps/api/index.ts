@@ -12,6 +12,11 @@ import { apiKeyRoutes } from "./lib/routes/apikeys";
 import { adminRoutes } from "./lib/routes/admin";
 import { sharingRoutes } from "./lib/routes/sharing";
 import { webhookRoutes } from "./lib/routes/webhook";
+import { originsRoutes } from "./lib/routes/origins";
+import { appsRoutes } from "./lib/routes/apps";
+import { githubRoutes } from "./lib/routes/github";
+import { usageRoutes } from "./lib/routes/usage";
+import { betaRoutes } from "./lib/routes/beta";
 
 const routes: Record<string, Handler> = {
     "GET /health": () => Response.json({ ok: true }),
@@ -22,12 +27,11 @@ const routes: Record<string, Handler> = {
     ...adminRoutes,
     ...sharingRoutes,
     ...webhookRoutes,
-
-    /* example
-     "POST /test": async (req) => {
-         const body = await req.json();
-         return Response.json({ received: body }, { status: 201 });
-     }, */
+    ...originsRoutes,
+    ...appsRoutes,
+    ...githubRoutes,
+    ...usageRoutes,
+    ...betaRoutes,
 };
 
 const match = createRouter(routes);
@@ -44,7 +48,7 @@ Bun.serve({
         const ip = getClientIp(req, server);
 
         if (req.method === "OPTIONS") {
-            const res = preflight();
+            const res = await preflight(req, url);
             logRequest(req, url, res.status, startedAt, ip);
             return res;
         }
@@ -66,7 +70,7 @@ Bun.serve({
         }
 
         logRequest(req, url, response.status, startedAt, ip);
-        return withCors(response);
+        return withCors(req, response);
     },
 });
 

@@ -6,6 +6,18 @@
     import FileThumb from "#lib/components/FileThumb.svelte";
     import { confirmDialog } from "../../../../../lib/confirm.svelte";
     import { api, errMsg, fmtDate, type CdnImage, type Db } from "../../../../../lib/api";
+    import LimitRow from "../../../../../lib/components/LimitRow.svelte";
+    import { fmtBytes, ApiError } from "../../../../../lib/api";
+    import { goto } from "$app/navigation";
+
+    type Eff = number | null;
+    type Ov = number | null | "inherit";
+    type Triple<T> = { databases: T; apps: T; cdn_bytes: T };
+    type LimitInfo = {
+        plan: string;
+        limits: { plan: Triple<Eff>; overrides: Triple<Ov>; effective: Triple<Eff> };
+        usage: Triple<number>;
+    };
 
     type Profile = {
         id: string;
@@ -18,10 +30,11 @@
         created_at: string;
     };
 
-    type RoleKey = "none" | "admin" | "banned";
+    type RoleKey = "none" | "beta" | "admin" | "banned";
 
     const ROLES: { value: RoleKey; label: string }[] = [
         { value: "none", label: "No role" },
+        { value: "beta", label: "Beta" },
         { value: "admin", label: "Admin" },
         { value: "banned", label: "Banned" },
     ];
@@ -37,22 +50,87 @@
     let loadingMore = $state(false);
     let error = $state("");
 
+    let confirmName = $state("");
+    let deleting = $state(false);
+    let leftovers = $state("");
+
     let roleChoice = $state<RoleKey>("none");
     let savingRole = $state(false);
     let roleMsg = $state("");
 
-    let currentRole = $derived<RoleKey>(user?.role === "admin" || user?.role === "banned" ? user.role : "none");
+    let currentRole = $derived<RoleKey>(
+        user?.role === "admin" || user?.role === "banned" || user?.role === "beta" ? user.role : "none",
+    );
 
     const variants = (img: CdnImage) =>
         Object.entries(img.variants).sort(([, a], [, b]) => a.width - b.width);
 
+    let info = $state<LimitInfo | null>(null);
+    let ovDatabases = $state<Ov>("inherit");
+    let ovApps = $state<Ov>("inherit");
+    let ovCdn = $state<Ov>("inherit");
+    let savingLimits = $state(false);
+    let limitsMsg = $state("");
+
+    async function deleteUser(force = false) {
+        deleting = true;
+        error = "";
+        leftovers = "";
+        try {
+            await api(`/admin/users/${userId}`, { method: "DELETE", json: { confirm: confirmName, force } });
+            await goto("/dashboard/admin");
+        } catch (e) {
+            if (e instanceof ApiError && e.status === 502) leftovers = e.detail ?? e.message;
+            else error = errMsg(e);
+        } finally {
+            deleting = false;
+        }
+    }
+
     async function loadProfile() {
-        const r = await api<{ user: Profile; databases: Db[]; imageCount: number }>(`/admin/users/${userId}`);
+        const r = await api<{
+            user: Profile;
+            databases: Db[];
+            imageCount: number;
+            plan: string;
+            limits: LimitInfo["limits"];
+            usage: LimitInfo["usage"];
+        }>(`/admin/users/${userId}`);
+
         user = r.user;
         databases = r.databases;
         imageCount = r.imageCount;
-        roleChoice = r.user.role === "admin" || r.user.role === "banned" ? r.user.role : "none";
+        roleChoice =
+            r.user.role === "admin" || r.user.role === "banned" || r.user.role === "beta" ? r.user.role : "none";
+
+        ovDatabases = r.limits.overrides.databases;
+        ovApps = r.limits.overrides.apps;
+        ovCdn = r.limits.overrides.cdn_bytes;
+        info = { plan: r.plan, limits: r.limits, usage: r.usage };
     }
+
+    async function saveLimits() {
+        savingLimits = true;
+        limitsMsg = "";
+        error = "";
+        try {
+            await api(`/admin/users/${userId}/limits`, {
+                method: "PATCH",
+                json: { databases: ovDatabases, apps: ovApps, cdn_bytes: ovCdn },
+            });
+            await loadProfile();
+            limitsMsg = "Limits saved.";
+        } catch (e) {
+            error = errMsg(e);
+        } finally {
+            savingLimits = false;
+        }
+    }
+
+    const show = (used: number, limit: Eff, bytes = false) => {
+        const f = (n: number) => (bytes ? fmtBytes(n) : String(n));
+        return `${f(used)} used, ${limit === null ? "unlimited" : `limit ${f(limit)}`}`;
+    };
 
     async function loadImages() {
         loadingMore = true;
@@ -97,15 +175,25 @@
                         confirmLabel: "Make admin",
                         danger: true,
                     }
-                  : {
-                        title: `Remove ${currentRole === "banned" ? "the ban from" : "admin from"} ${name}?`,
-                        message:
-                            currentRole === "banned"
-                                ? "They get their access back. Their paused databases stay paused until they start them."
-                                : "They lose access to the admin dashboard.",
-                        confirmLabel: currentRole === "banned" ? "Unban" : "Remove admin",
-                        danger: false,
-                    };
+                  : roleChoice === "beta"
+                    ? {
+                          title: `Make ${name} a beta tester?`,
+                          message: "They get the beta plan's limits for databases, apps and CDN storage.",
+                          confirmLabel: "Make beta",
+                          danger: false,
+                      }
+                    : {
+                          title: `Remove ${currentRole === "banned" ? "the ban from" : currentRole === "admin" ? "admin from" : "beta from"} ${name}?`,
+                          message:
+                              currentRole === "banned"
+                                  ? "They get their access back. Their paused databases stay paused until they start them."
+                                  : currentRole === "admin"
+                                    ? "They lose access to the admin dashboard."
+                                    : "They go back to the standard plan's limits. Nothing they have is deleted.",
+                          confirmLabel:
+                              currentRole === "banned" ? "Unban" : currentRole === "admin" ? "Remove admin" : "Remove beta",
+                          danger: false,
+                      };
 
         if (!(await confirmDialog(copy))) return;
 
@@ -186,6 +274,33 @@
         {#if roleMsg}<p class="note" style="color: #8fd694">{roleMsg}</p>{/if}
     </section>
 
+    {#if info}
+        {#key info}
+            <section class="panel">
+                <h2>Limits <span class="badge {info.plan}">{info.plan}</span></h2>
+                <p class="note">
+                    This person is on the {info.plan} plan. Anything you set here replaces the plan for them only.
+                </p>
+
+                <LimitRow label="Databases" kind="count" allowInherit bind:value={ovDatabases} />
+                <p class="note">{show(info.usage.databases, info.limits.effective.databases)}</p>
+
+                <LimitRow label="Apps" kind="count" allowInherit bind:value={ovApps} />
+                <p class="note">{show(info.usage.apps, info.limits.effective.apps)}</p>
+
+                <LimitRow label="CDN storage" kind="bytes" allowInherit bind:value={ovCdn} />
+                <p class="note">{show(info.usage.cdn_bytes, info.limits.effective.cdn_bytes, true)}</p>
+
+                <div class="row" style="margin-top: 1rem">
+                    <button class="btn" disabled={savingLimits} onclick={saveLimits}>
+                        {savingLimits ? "Saving…" : "Save limits"}
+                    </button>
+                    {#if limitsMsg}<span class="note" style="color: #8fd694">{limitsMsg}</span>{/if}
+                </div>
+            </section>
+        {/key}
+    {/if}
+
     <section class="panel">
         <h2>Databases ({databases.length})</h2>
         {#if databases.length === 0}
@@ -240,6 +355,37 @@
             {/if}
         {/if}
     </section>
+
+    {#if user.role !== "admin"}
+        <section class="panel">
+            <h2>Delete user</h2>
+            <p class="note">
+                Permanently deletes @{user.username} and everything of theirs: {databases.length} database{databases.length === 1 ? "" : "s"}
+                and their data, their apps, {imageCount} CDN file{imageCount === 1 ? "" : "s"}, shares, API key, GitHub
+                connection and login history. They can log in again later, but as a brand-new account.
+            </p>
+
+            {#if leftovers}
+                <div class="alert" style="white-space: pre-line">
+                    Some things couldn't be removed, so nothing else was deleted:
+                    {leftovers}
+                </div>
+                <button class="btn danger" disabled={deleting} onclick={() => deleteUser(true)}>
+                    Delete anyway, leaving those behind
+                </button>
+            {/if}
+
+            <div class="row" style="margin-top: 0.75rem">
+                <label class="field">
+                    <span>Type <code>{user.username}</code> to confirm</span>
+                    <input bind:value={confirmName} autocomplete="off" spellcheck="false" />
+                </label>
+                <button class="btn danger" disabled={deleting || confirmName !== user.username} onclick={() => deleteUser()}>
+                    <Trash2 size={16} /> {deleting ? "Deleting…" : "Delete user"}
+                </button>
+            </div>
+        </section>
+    {/if}
 {/if}
 
 <style>

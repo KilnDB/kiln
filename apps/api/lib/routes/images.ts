@@ -8,6 +8,7 @@ import {
     sendToProcessor,
 } from "../services/processor";
 import { classify, cleanName, limitFor, looksRight, typeList } from "../services/filetypes";
+import { cdnFull, cdnRoom } from "../services/limits";
 
 const ID_PATTERN = /^[a-f0-9]{32}$/;
 
@@ -91,6 +92,9 @@ export const imagesRoutes: Record<string, Handler> = {
             );
         }
 
+        const room = await cdnRoom(user.id);
+        if (room.limit !== null && room.used >= room.limit) return cdnFull(room.limit, room.used);
+
         let processed;
         try {
             processed = await sendToProcessor(file, { kind: info.kind, mime: info.mime });
@@ -102,10 +106,16 @@ export const imagesRoutes: Record<string, Handler> = {
             return Response.json({ error: "File service unavailable" }, { status: 502 });
         }
 
+        const stored = Object.values(processed.variants).reduce((sum, v) => sum + v.bytes, 0);
+        if (room.limit !== null && room.used + stored > room.limit) {
+            await deleteFromProcessor(processed.id).catch(() => {});
+            return cdnFull(room.limit, room.used);
+        }
+
         const [image] = await sql`
-            INSERT INTO images (id, user_id, variants, name, mime, kind)
+            INSERT INTO images (id, user_id, variants, name, mime, kind, bytes)
             VALUES (${processed.id}, ${user.id}, ${JSON.stringify(processed.variants)}::text::jsonb,
-                    ${cleanName(file.name)}, ${info.mime}, ${info.kind})
+                    ${cleanName(file.name)}, ${info.mime}, ${info.kind}, ${stored})
             RETURNING id, variants, created_at, name, mime, kind
         `;
 

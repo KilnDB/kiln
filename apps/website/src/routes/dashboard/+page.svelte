@@ -2,6 +2,7 @@
     import { onMount } from "svelte";
     import { auth } from "../../lib/auth.svelte";
     import { api, type ApiKeyInfo, type CdnImage, type Db } from "../../lib/api";
+    import UsageMeters from "../../lib/components/UsageMeters.svelte";
 
     let dbs = $state<Db[] | null>(null);
     let imageCount = $state<string | null>(null);
@@ -50,6 +51,8 @@
     </a>
 </div>
 
+<div style="margin-top: 1.25rem"><UsageMeters /></div>
+
 <style>
     .stat {
         display: block;
@@ -60,7 +63,7 @@
 
     .stat:hover {
         border-color: var(--accent);
-        transform: translateY(-3px);
+        /* transform: translateY(-3px); */
     }
 
     .stat h2 {

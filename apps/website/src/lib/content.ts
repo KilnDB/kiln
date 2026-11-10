@@ -68,11 +68,17 @@ export const content = {
         },
         {
             title: "Resources",
-            links: [{ label: "GitHub", href: "https://git.itsboshytime.com/itsbr0dyy/kiln" }],
+            links: [{ label: "Docs", href: "/docs" }],
         },
         {
-            title: "Follow",
-            links: [{ label: "GitHub", href: "https://git.itsboshytime.com/itsbr0dyy" }],
+            title: "Legal",
+            links: [
+                { label: "Terms", href: "/legal/terms" },
+                { label: "Privacy", href: "/legal/privacy" },
+                { label: "Acceptable use", href: "/legal/acceptable-use" },
+                { label: "Copyright", href: "/legal/copyright" },
+                { label: "Security", href: "/legal/security" },
+            ],
         },
     ],
 } as const;

@@ -52,6 +52,36 @@ export type CdnImage = {
     kind?: string | null;
 };
 
+export type AppStatus = "building" | "running" | "stopped" | "failed" | "none" | "unknown";
+
+export type App = {
+    id: string;
+    name: string;
+    slug: string;
+    repo_url: string;
+    repo_ref: string | null;
+    created_at: string;
+    status: AppStatus;
+    url: string | null;
+    error?: string | null;
+    config?: {
+        run?: { port?: number; command?: string[] };
+        resources?: { memoryMb?: number; cpus?: number };
+        build?: { image?: string; dockerfile?: string };
+    } | null;
+    exitCode?: number | null;
+    github?: boolean;
+    private?: boolean;
+    auto_deploy?: boolean;
+    commit?: { sha: string; subject: string } | null;
+};
+
+export type UsageInfo = {
+    plan: string;
+    limits: { databases: number | null; apps: number | null; cdn_bytes: number | null };
+    usage: { databases: number; apps: number; cdn_bytes: number };
+};
+
 export type ApiKeyInfo = { prefix: string; created_at: string; last_used_at: string | null };
 
 export class ApiError extends Error {
@@ -63,6 +93,23 @@ export class ApiError extends Error {
         super(message);
     }
 }
+
+export type GithubStatus = {
+    enabled: boolean;
+    connected?: boolean;
+    connectUrl?: string;
+    manageUrl?: string;
+};
+
+export type GithubRepo = {
+    id: number;
+    full_name: string;
+    html_url: string;
+    private: boolean;
+    default_branch: string;
+    pushed_at: string | null;
+    admin: boolean;
+};
 
 type Options = Omit<RequestInit, "body"> & { json?: unknown; body?: BodyInit | null };
 
@@ -110,8 +157,9 @@ export function fmtDate(value: string | null | undefined): string {
 
 export function fmtBytes(n: number): string {
     if (n < 1024) return `${n} B`;
-    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-    return `${(n / 1024 / 1024).toFixed(1)} MB`;
+    if (n < 1024 ** 2) return `${(n / 1024).toFixed(1)} KB`;
+    if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MB`;
+    return `${(n / 1024 ** 3).toFixed(2)} GB`;
 }
 
 export async function copyText(text: string): Promise<boolean> {

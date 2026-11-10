@@ -9,6 +9,7 @@ import {
     exchangeCodeForToken,
     fetchGithubUser,
     getAuthorizeUrl,
+    fetchVerifiedEmails
 } from "../auth/github";
 import { logAuthEvent } from "../auth/events";
 import {
@@ -23,6 +24,7 @@ import {
     stateCookie,
     upsertUser,
 } from "../auth/session";
+import { BETA_COOKIE, betaCookie, redeemBetaInvite } from "../services/beta";
 
 const loginError = (reason: string, req: Request, ctx: RequestContext) => {
     void logAuthEvent("login_failed", req, ctx.ip);
@@ -55,10 +57,20 @@ export const authRoutes: Record<string, Handler> = {
 
             await logAuthEvent("login", req, ctx.ip, user.id);
 
-            return redirect(env.FRONTEND_URL, [
-                sessionCookie(sessionToken),
-                clearStateCookie(),
-            ]);
+            const cookies = [sessionCookie(sessionToken), clearStateCookie()];
+            let destination = env.FRONTEND_URL;
+
+            const invite = getCookie(req, BETA_COOKIE);
+            if (invite) {
+                cookies.push(betaCookie("", 0));
+                const result = await redeemBetaInvite(invite, user, await fetchVerifiedEmails(accessToken));
+
+                if (result === "granted") destination = `${env.FRONTEND_URL}/dashboard?welcome=beta`;
+                else if (result === "admin") destination = `${env.FRONTEND_URL}/dashboard`;
+                else destination = `${env.FRONTEND_URL}/beta/${invite}?result=${result}`;
+            }
+
+            return redirect(destination, cookies);
         } catch (err) {
             console.error(err);
             return loginError("github_failed", req, ctx);

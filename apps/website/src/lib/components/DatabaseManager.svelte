@@ -19,6 +19,7 @@
         import WebhookPanel from "../../lib/components/WebhookPanel.svelte";
     import { confirmDialog } from "../../lib/confirm.svelte";
     import { api, copyText, errMsg, fmtDate, type Db, type DbType } from "../../lib/api";
+  import OriginsPanel from "./OriginsPanel.svelte";
 
     let {
         id,
@@ -363,6 +364,7 @@
         <SharingPanel dbId={db.id} role={db.role ?? "owner"} />
         {#if canWebhook}
             <WebhookPanel dbId={db.id} />
+            <OriginsPanel dbId={db.id} />
         {/if}
     {/if}
 

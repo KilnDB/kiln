@@ -14,6 +14,8 @@
     const tabs = [
         { href: "/dashboard/admin", label: "Users", exact: true },
         { href: "/dashboard/admin/databases", label: "All databases", exact: false },
+        { href: "/dashboard/admin/limits", label: "Limits", exact: false },
+        { href: "/dashboard/admin/beta", label: "Beta invites", exact: false },
     ];
 
     const active = (t: (typeof tabs)[number]) =>

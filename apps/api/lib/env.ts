@@ -19,4 +19,10 @@ export const env = {
     DB_INTERNAL_HOST: process.env.DB_INTERNAL_HOST ?? "127.0.0.1",
     isProd: process.env.NODE_ENV === "production",
     TRUST_PROXY: process.env.TRUST_PROXY === "true",
+    RUNNER_URL: (process.env.RUNNER_URL ?? "http://localhost:4300").replace(/\/$/, ""),
+    RUNNER_API_KEY: process.env.RUNNER_API_KEY ?? "",
+    APP_SECRET_KEY: process.env.APP_SECRET_KEY ?? "",
+    GITHUB_WEBHOOK_SECRET: process.env.GITHUB_WEBHOOK_SECRET ?? "",
+    GITHUB_WEBHOOK_URL: process.env.GITHUB_WEBHOOK_URL ?? "",
+    ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS ?? "https://dev.kilndb.com",
 };

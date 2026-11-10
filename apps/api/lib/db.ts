@@ -109,4 +109,94 @@ export async function migrate() {
             ADD COLUMN IF NOT EXISTS mime TEXT,
             ADD COLUMN IF NOT EXISTS kind TEXT
     `;
+    await sql`
+        CREATE TABLE IF NOT EXISTS apps (
+            id          TEXT PRIMARY KEY,
+            user_id     BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            name        TEXT NOT NULL,
+            slug        TEXT UNIQUE NOT NULL,
+            repo_url    TEXT NOT NULL,
+            repo_ref    TEXT,
+            created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+            UNIQUE (user_id, name)
+        )
+    `;
+
+    await sql`
+        CREATE TABLE IF NOT EXISTS app_env (
+            app_id  TEXT NOT NULL REFERENCES apps(id) ON DELETE CASCADE,
+            key     TEXT NOT NULL,
+            value   TEXT NOT NULL,
+            PRIMARY KEY (app_id, key)
+        )
+    `;
+
+    await sql`
+        CREATE TABLE IF NOT EXISTS github_links (
+            user_id     BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            token       TEXT NOT NULL,
+            scopes      TEXT NOT NULL,
+            created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+    `;
+
+    await sql`
+        ALTER TABLE apps
+            ADD COLUMN IF NOT EXISTS github_repo_id BIGINT,
+            ADD COLUMN IF NOT EXISTS github_hook_id BIGINT,
+            ADD COLUMN IF NOT EXISTS repo_private BOOLEAN NOT NULL DEFAULT false,
+            ADD COLUMN IF NOT EXISTS auto_deploy BOOLEAN NOT NULL DEFAULT false
+    `;
+
+    await sql`CREATE INDEX IF NOT EXISTS apps_github_repo_idx ON apps (github_repo_id)`;
+
+    await sql`ALTER TABLE databases ADD COLUMN IF NOT EXISTS allowed_origins JSONB NOT NULL DEFAULT '[]'::jsonb`;
+
+    await sql`
+        CREATE TABLE IF NOT EXISTS role_limits (
+            role           TEXT PRIMARY KEY,
+            max_databases  INT,
+            max_apps       INT,
+            max_cdn_bytes  BIGINT
+        )
+    `;
+
+    await sql`
+        INSERT INTO role_limits (role, max_databases, max_apps, max_cdn_bytes) VALUES
+            ('default', 5, 3, 1073741824),
+            ('beta', 10, 10, 10737418240),
+            ('admin', NULL, NULL, NULL)
+        ON CONFLICT (role) DO NOTHING
+    `;
+
+    await sql`
+        ALTER TABLE users
+            ADD COLUMN IF NOT EXISTS max_databases INT,
+            ADD COLUMN IF NOT EXISTS max_apps INT,
+            ADD COLUMN IF NOT EXISTS max_cdn_bytes BIGINT
+    `;
+
+    await sql`ALTER TABLE images ADD COLUMN IF NOT EXISTS bytes BIGINT NOT NULL DEFAULT 0`;
+
+    await sql`
+        UPDATE images
+        SET bytes = COALESCE((SELECT SUM((v.value->>'bytes')::bigint) FROM jsonb_each(variants) v), 0)
+        WHERE bytes = 0
+    `;
+
+    await sql`
+        CREATE TABLE IF NOT EXISTS beta_invites (
+            id          TEXT PRIMARY KEY,
+            token_hash  TEXT UNIQUE NOT NULL,
+            email       TEXT NOT NULL,
+            note        TEXT,
+            created_by  BIGINT REFERENCES users(id) ON DELETE SET NULL,
+            created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+            expires_at  TIMESTAMPTZ NOT NULL,
+            used_at     TIMESTAMPTZ,
+            used_by     BIGINT REFERENCES users(id) ON DELETE SET NULL
+        )
+    `;
+
+    await sql`CREATE INDEX IF NOT EXISTS beta_invites_email_idx ON beta_invites (email)`;
 }

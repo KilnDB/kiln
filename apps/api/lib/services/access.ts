@@ -1,5 +1,12 @@
 import { sql } from "../db";
-import { hasBadOrigin, type Handler, type RequestContext } from "../http";
+import {
+    hasBadOrigin,
+    isGloballyAllowed,
+    isPrimaryOrigin,
+    usesApiKey,
+    type Handler,
+    type RequestContext,
+} from "../http";
 import { getAuthUser } from "../auth/apikeys";
 import type { User } from "../auth/session";
 import type { DbRow } from "./databases";
@@ -33,19 +40,40 @@ export async function getAccessibleDb(id: string, userId: string): Promise<Acces
     return row ?? null;
 }
 
+function withOrigin(res: Response, origin: string) {
+    const headers = new Headers(res.headers);
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.append("Vary", "Origin");
+    return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
+
 export const withAccess =
     (
         min: Role,
         mutating: boolean,
         run: (row: AccessRow, req: Request, user: User, ctx: RequestContext) => Promise<Response> | Response,
+        opts: { listedOrigins?: boolean } = {},
     ): Handler =>
     async (req, _url, ctx) => {
-        const user = await authed(req, mutating);
-        if (user instanceof Response) return user;
+        const origin = req.headers.get("origin");
+        const foreign = !!origin && !isPrimaryOrigin(origin); /* a browser on a website that isn't us */
+        const checkAgainstList = mutating && foreign && !!opts.listedOrigins;
+
+        if (mutating && !checkAgainstList && hasBadOrigin(req)) return err("Forbidden", 403);
+
+        const user = await getAuthUser(req);
+        if (!user) return err("Unauthorized", 401);
 
         const row = await getAccessibleDb(ctx.params.id ?? "", user.id);
         if (!row) return err("Not found", 404);
         if (!atLeast(row.access_role, min)) return err("You don't have permission to do that", 403);
 
-        return run(row, req, user, ctx);
+        if (checkAgainstList) {
+            const list = row.allowed_origins ?? [];
+            const ok = list.includes(origin!) || (list.length === 0 && isGloballyAllowed(origin!));
+            if (!ok || !usesApiKey(req)) return err("This website isn't allowed to use this database", 403);
+        }
+
+        const res = await run(row, req, user, ctx);
+        return checkAgainstList ? withOrigin(res, origin!) : res;
     };

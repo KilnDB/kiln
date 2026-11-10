@@ -21,6 +21,7 @@ import {
     type DbAction,
 } from "../services/dbops";
 import { authed, withAccess, type AccessRow } from "../services/access";
+import { checkCount } from "../services/limits";
 
 const newId = () => Buffer.from(crypto.getRandomValues(new Uint8Array(5))).toString("hex");
 const newPassword = () => Buffer.from(crypto.getRandomValues(new Uint8Array(18))).toString("base64url");
@@ -87,6 +88,9 @@ export const databasesRoutes: Record<string, Handler> = {
         `;
         if (dup) return err("You already have a database with that name", 409);
 
+        const blocked = await checkCount(user.id, "databases");
+        if (blocked) return blocked;
+
         const id = newId();
         const port = await pickPort();
         const password = newPassword();
@@ -124,7 +128,10 @@ export const databasesRoutes: Record<string, Handler> = {
     "POST /db/:id/pause": lifecycle("pause"),
     "POST /db/:id/start": lifecycle("start"),
 
-    "POST /db/:id/query": withAccess("member", true, async (row, req) =>
-        queryDb(row, await req.json().catch(() => null)),
+    "POST /db/:id/query": withAccess(
+        "member",
+        true,
+        async (row, req) => queryDb(row, await req.json().catch(() => null)),
+        { listedOrigins: true },
     ),
 };

@@ -4,6 +4,9 @@
     import FileThumb from "../../../lib/components/FileThumb.svelte";
     import { confirmDialog } from "../../../lib/confirm.svelte";
     import { api, copyText, errMsg, fmtBytes, fmtDate, type CdnImage } from "../../../lib/api";
+    import UsageMeters from "../../../lib/components/UsageMeters.svelte";
+
+    let meters = $state<{ refresh: () => void }>();
 
     type FileType = { ext: string; kind: string; mime: string; maxBytes: number };
 
@@ -135,6 +138,8 @@
         <p class="sub">Upload files and get fast links to them.</p>
     </div>
 </div>
+
+<UsageMeters bind:this={meters} only="cdn_bytes" />
 
 {#if error}<div class="alert" style="white-space: pre-line">{error}</div>{/if}
 

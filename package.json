@@ -3,7 +3,7 @@
   "private": true,
   "workspaces": ["apps/*"],
   "scripts": {
-    "all": "bun run --parallel --filter './apps/{website,api,cdn,image-processor}' dev",
+    "all": "bun run --parallel --filter './apps/{website,api,cdn,image-processor,runner}' dev",
     "dev": "bun run all"
   }
 }
