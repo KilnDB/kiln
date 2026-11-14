@@ -1,7 +1,7 @@
 <script lang="ts">
     import { page } from "$app/state";
     import { goto } from "$app/navigation";
-    import { auth } from "../../../lib/auth.svelte";
+    import { auth } from "#lib/auth.svelte.js";
 
     let { children } = $props();
 

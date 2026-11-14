@@ -1,9 +1,11 @@
 import { appendFile, mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { join, sep } from "node:path";
 import { ConfigError, parseConfig, parseTomlConfig, type AppConfig } from "./config";
+import { assertNoDatabase, checkConfig, checkDockerfile, checkImage } from "./dbguard";
 import { docker, dockerOutput, runLogged } from "./docker";
 import { env } from "./env";
 import { refreshRoutes, usedPorts } from "./ingress";
+import { reportDeploy } from "./report";
 
 export type DeployRequest = {
     slug: string;
@@ -90,6 +92,19 @@ export async function getApp(id: string) {
     };
 }
 
+export async function failApp(id: string, message: string) {
+    const state = await load(id);
+    if (!state) return;
+
+    state.status = "failed";
+    state.error = message;
+    state.finishedAt = Date.now();
+    await save(id, state);
+    await appendFile(join(dirOf(id), "build.log"), `[kiln] ${message}\n`).catch(() => {});
+    await refreshRoutes().catch(() => {});
+    void reportDeploy(id, { status: "failed", error: message });
+}
+
 async function inside(root: string, path: string, label: string) {
     try {
         const [r, p] = await Promise.all([realpath(root), realpath(path)]);
@@ -140,16 +155,47 @@ function freePort(): number {
     throw new Error("No free ports");
 }
 
-let flags: string[] | undefined;
-async function buildFlags(): Promise<string[]> {
-    if (flags) return flags;
-    try {
-        await docker("buildx", "version");
-        flags = ["--progress=plain"];
-    } catch {
-        flags = [];
+const BUILDER = "kiln-builder";
+const BUILD_NETWORK = "kiln-build";
+
+let builder: Promise<void> | null = null;
+
+function ensureBuilder(): Promise<void> {
+    builder ??= (async () => {
+        try {
+            await docker("buildx", "inspect", BUILDER);
+            return;
+        } catch {}
+
+        try {
+            await docker("network", "inspect", BUILD_NETWORK);
+        } catch {
+            await docker("network", "create", "-o", "com.docker.network.bridge.name=kiln-build", BUILD_NETWORK);
+        }
+        await docker(
+            "buildx", "create", "--name", BUILDER,
+            "--driver", "docker-container",
+            "--driver-opt", `network=${BUILD_NETWORK}`,
+        );
+        await docker("buildx", "inspect", BUILDER, "--bootstrap");
+    })().catch((e) => {
+        builder = null;
+        throw new Error(
+            `Couldn't set up the isolated builder (is docker-buildx installed?): ${e instanceof Error ? e.message : e}`,
+        );
+    });
+    return builder;
+}
+
+async function rejectCustomSyntax(path: string) {
+    const text = await readFile(path, "utf8");
+    for (const line of text.split(/\r?\n/)) {
+        const directive = /^\s*#\s*([A-Za-z]+)\s*=/.exec(line);
+        if (!directive) break;
+        if (directive[1]!.toLowerCase() === "syntax") {
+            throw new ConfigError("A '# syntax=' line isn't supported, remove it from your Dockerfile");
+        }
     }
-    return flags;
 }
 
 export async function startDeploy(id: string, req: DeployRequest): Promise<"started" | "queued"> {
@@ -225,6 +271,7 @@ async function pipeline(id: string, req: DeployRequest, state: State) {
         }
 
         const { config, file } = await readConfig(src);
+        checkConfig(config);
         state.config = config;
         await save(id, state);
         await log(`Found ${file} (port ${config.run.port})`);
@@ -242,16 +289,30 @@ async function pipeline(id: string, req: DeployRequest, state: State) {
             const dockerfile = join(src, config.build.dockerfile);
             await inside(src, context, "build.context");
             await inside(src, dockerfile, "build.dockerfile");
+            await rejectCustomSyntax(dockerfile);
+            checkDockerfile(await readFile(dockerfile, "utf8"));
+            await ensureBuilder();
 
             image = `kiln-app-${id}:${Date.now().toString(36)}`;
             await log(`Building ${config.build.dockerfile}`);
             const built = await runLogged(
-                ["docker", "build", ...(await buildFlags()), "-t", image, "-f", dockerfile, context],
+                [
+                    "docker", "buildx", "build",
+                    "--builder", BUILDER,
+                    "--load",
+                    "--progress=plain",
+                    "--build-arg", `BUILDKIT_CACHE_MOUNT_NS=${id}`,
+                    "-t", image,
+                    "-f", dockerfile,
+                    context,
+                ],
                 logPath,
                 { timeoutMs: env.BUILD_TIMEOUT_MS },
             );
             if (built !== 0) throw new Error("The build failed, see the log above");
         }
+
+        await checkImage(image);
 
         await runContainer(id, req, config, image, logPath, log);
 
@@ -272,6 +333,11 @@ async function pipeline(id: string, req: DeployRequest, state: State) {
     } finally {
         state.finishedAt = Date.now();
         await save(id, state).catch(() => {});
+        void reportDeploy(id, {
+            status: state.status === "running" ? "running" : "failed",
+            error: state.error,
+            commit: state.commit,
+        });
         await rm(src, { recursive: true, force: true }).catch(() => {});
         active.delete(id);
 
@@ -352,6 +418,13 @@ async function runContainer(
         const tail = await dockerOutput("logs", "--tail", "30", name).catch(() => "");
         await appendFile(logPath, tail);
         throw new Error(`The app stopped right after starting (exit code ${state?.exitCode ?? "?"}), see the log above`);
+    }
+
+    try {
+        await assertNoDatabase(name);
+    } catch (e) {
+        await refreshRoutes().catch(() => {});
+        throw e;
     }
 
     await refreshRoutes();

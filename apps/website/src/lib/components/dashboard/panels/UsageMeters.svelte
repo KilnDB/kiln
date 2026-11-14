@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from "svelte";
-    import { api, fmtBytes, type UsageInfo } from "../../lib/api";
+    import { api, fmtBytes, type UsageInfo } from "#lib/api.js";
 
     let { only = null }: { only?: "databases" | "apps" | "cdn_bytes" | null } = $props();
 

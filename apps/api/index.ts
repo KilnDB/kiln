@@ -17,6 +17,14 @@ import { appsRoutes } from "./lib/routes/apps";
 import { githubRoutes } from "./lib/routes/github";
 import { usageRoutes } from "./lib/routes/usage";
 import { betaRoutes } from "./lib/routes/beta";
+import { dbKeyRoutes } from "./lib/routes/dbkeys";
+import { TosRequiredError, tosResponse } from "./lib/auth/terms";
+import { termsRoutes } from "./lib/routes/terms";
+import { activityRoutes } from "./lib/routes/activity";
+import { internalRoutes } from "./lib/routes/internal";
+import { pruneActivity } from "./lib/services/activity";
+import { metricsRoutes } from "./lib/routes/metrics";
+import { startMetrics } from "./lib/services/metrics";
 
 const routes: Record<string, Handler> = {
     "GET /health": () => Response.json({ ok: true }),
@@ -32,11 +40,19 @@ const routes: Record<string, Handler> = {
     ...githubRoutes,
     ...usageRoutes,
     ...betaRoutes,
+    ...dbKeyRoutes,
+    ...termsRoutes,
+    ...activityRoutes,
+    ...internalRoutes,
+    ...metricsRoutes,
 };
 
 const match = createRouter(routes);
 
 await migrate();
+startMetrics();
+setTimeout(pruneActivity, 60_000);
+setInterval(pruneActivity, 24 * 60 * 60 * 1000);
 
 Bun.serve({
     port: 4000,
@@ -63,6 +79,8 @@ Bun.serve({
         } catch (err) {
             if (err instanceof BannedError) {
                 response = bannedResponse();
+            } else if (err instanceof TosRequiredError) {
+                response = tosResponse();
             } else {
                 console.error(err);
                 response = Response.json({ error: "Internal server error" }, { status: 500 });

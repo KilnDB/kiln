@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { dialog, settle } from "../../lib/confirm.svelte";
+    import { dialog, settle } from "#lib/confirm.svelte.js";
 
     let confirmBtn = $state<HTMLButtonElement>();
 

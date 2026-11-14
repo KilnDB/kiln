@@ -1,8 +1,8 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { auth } from "../../lib/auth.svelte";
-    import { api, type ApiKeyInfo, type CdnImage, type Db } from "../../lib/api";
-    import UsageMeters from "../../lib/components/UsageMeters.svelte";
+    import { api, type ApiKeyInfo, type CdnImage, type Db } from "#lib/api.js";
+    import UsageMeters from "#lib/components/dashboard/panels/UsageMeters.svelte";
 
     let dbs = $state<Db[] | null>(null);
     let imageCount = $state<string | null>(null);

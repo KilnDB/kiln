@@ -1,5 +1,5 @@
 <script lang="ts">
-    import Discord from "./Discord.svelte";
+    import Discord from "#lib/components/logos/Discord.svelte";
 
     let { label = "" }: { label?: string } = $props();
 </script>

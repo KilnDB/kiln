@@ -2,6 +2,7 @@ import { sql } from "../db";
 import { env } from "../env";
 import { getCookie, serializeCookie } from "../http";
 import type { GithubUser } from "./github";
+import { TOS_VERSION } from "./terms";
 
 export const SESSION_COOKIE = "session";
 export const STATE_COOKIE = "oauth_state";
@@ -15,6 +16,7 @@ export type User = {
     email: string | null;
     avatar_url: string | null;
     role: string | null;
+    tos_accepted: boolean;
 };
 
 function hashToken(token: string) {
@@ -35,7 +37,8 @@ export async function upsertUser(gh: GithubUser): Promise<User> {
             email      = EXCLUDED.email,
             avatar_url = EXCLUDED.avatar_url,
             updated_at = now()
-        RETURNING id, github_id, username, name, email, avatar_url, role
+        RETURNING id, github_id, username, name, email, avatar_url, role,
+                  COALESCE(tos_version = ${TOS_VERSION}, false) AS tos_accepted
     `;
     return user;
 }
@@ -54,7 +57,8 @@ export async function getSessionUser(req: Request): Promise<User | null> {
     if (!token) return null;
 
     const [user] = await sql`
-        SELECT u.id, u.github_id, u.username, u.name, u.email, u.avatar_url, u.role
+        SELECT u.id, u.github_id, u.username, u.name, u.email, u.avatar_url, u.role,
+               COALESCE(u.tos_version = ${TOS_VERSION}, false) AS tos_accepted
         FROM sessions s
         JOIN users u ON u.id = s.user_id
         WHERE s.id = ${hashToken(token)} AND s.expires_at > now()

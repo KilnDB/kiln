@@ -3,8 +3,8 @@
     import { page } from "$app/state";
     import { goto } from "$app/navigation";
     import { Lock, Rocket } from "lucide-svelte";
-    import GithubRepoPicker from "#lib/components/GithubRepoPicker.svelte";
-    import { api, errMsg, fmtDate, type App, type GithubRepo } from "../../../lib/api";
+    import GithubRepoPicker from "#lib/components/dashboard/panels/GithubRepoPicker.svelte";
+    import { api, errMsg, fmtDate, type App, type GithubRepo } from "#lib/api.js";
 
     let apps = $state<App[] | null>(null);
     let error = $state("");

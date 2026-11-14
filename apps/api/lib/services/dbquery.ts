@@ -3,6 +3,7 @@ import { MongoClient } from "mongodb";
 import { createClient } from "@libsql/client";
 import { env } from "../env";
 import type { DbRow } from "./databases";
+import { sqliteToken } from "./sqldauth";
 
 export class QueryError extends Error {}
 
@@ -76,7 +77,7 @@ async function querySqlite(db: DbRow, body: Body) {
     const text = str(body.sql, "sql");
     const args = arr(body.params, "params") as any[];
 
-    const client = createClient({ url: `http://${HOST}:${db.port}` });
+    const client = createClient({ url: `http://${HOST}:${db.port}`, authToken: sqliteToken(db.password) });
     try {
         const res = await withTimeout(client.execute({ sql: text, args }));
         const rows = res.rows

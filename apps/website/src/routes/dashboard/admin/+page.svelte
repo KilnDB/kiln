@@ -2,7 +2,7 @@
     import { onMount } from "svelte";
     import { goto } from "$app/navigation";
     import { Search } from "lucide-svelte";
-    import { api, errMsg, fmtDate, type AdminUser } from "../../../lib/api";
+    import { api, errMsg, fmtDate, type AdminUser } from "#lib/api.js";
 
     type Stats = { users: number; databases: number; running_databases: number; images: number };
 

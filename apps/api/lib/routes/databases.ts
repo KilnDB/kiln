@@ -22,6 +22,7 @@ import {
 } from "../services/dbops";
 import { authed, withAccess, type AccessRow } from "../services/access";
 import { checkCount } from "../services/limits";
+import { newSqliteSecret } from "../services/sqldauth";
 
 const newId = () => Buffer.from(crypto.getRandomValues(new Uint8Array(5))).toString("hex");
 const newPassword = () => Buffer.from(crypto.getRandomValues(new Uint8Array(18))).toString("base64url");
@@ -93,7 +94,7 @@ export const databasesRoutes: Record<string, Handler> = {
 
         const id = newId();
         const port = await pickPort();
-        const password = newPassword();
+        const password = type === "sqlite" ? newSqliteSecret() : newPassword();
 
         const [row] = (await sql`
             INSERT INTO databases (id, user_id, name, type, container, volume, port, username, password, status)

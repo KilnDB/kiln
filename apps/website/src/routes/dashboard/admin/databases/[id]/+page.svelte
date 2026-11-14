@@ -1,6 +1,6 @@
 <script lang="ts">
     import { page } from "$app/state";
-    import DatabaseManager from "../../../../../lib/components/DatabaseManager.svelte";
+    import DatabaseManager from "#lib/components/dashboard/database/DatabaseManager.svelte";
 </script>
 
 {#key page.params.id}

@@ -199,4 +199,64 @@ export async function migrate() {
     `;
 
     await sql`CREATE INDEX IF NOT EXISTS beta_invites_email_idx ON beta_invites (email)`;
+
+    await sql`
+        CREATE TABLE IF NOT EXISTS database_keys (
+            id            TEXT PRIMARY KEY,
+            db_id         TEXT NOT NULL REFERENCES databases(id) ON DELETE CASCADE ON UPDATE CASCADE,
+            name          TEXT NOT NULL,
+            key_hash      TEXT UNIQUE NOT NULL,
+            prefix        TEXT NOT NULL,
+            created_by    BIGINT REFERENCES users(id) ON DELETE SET NULL,
+            created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+            last_used_at  TIMESTAMPTZ
+        )
+    `;
+
+    await sql`CREATE INDEX IF NOT EXISTS database_keys_db_idx ON database_keys (db_id)`;
+
+    await sql`
+        ALTER TABLE users
+            ADD COLUMN IF NOT EXISTS tos_accepted_at TIMESTAMPTZ,
+            ADD COLUMN IF NOT EXISTS tos_version TEXT
+    `;
+
+    await sql`
+        CREATE TABLE IF NOT EXISTS activity_log (
+            id           BIGSERIAL PRIMARY KEY,
+            user_id      BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            kind         TEXT NOT NULL,
+            target_type  TEXT,
+            target_id    TEXT,
+            target_name  TEXT,
+            actor        TEXT,
+            detail       JSONB,
+            notify       BOOLEAN NOT NULL DEFAULT false,
+            read_at      TIMESTAMPTZ,
+            created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+    `;
+    await sql`CREATE INDEX IF NOT EXISTS activity_user_time_idx ON activity_log (user_id, id DESC)`;
+
+    await sql`
+        CREATE INDEX IF NOT EXISTS activity_unread_idx ON activity_log (user_id, id DESC)
+        WHERE notify AND read_at IS NULL
+    `;
+
+    await sql`
+        CREATE TABLE IF NOT EXISTS app_metrics (
+            app_id  TEXT NOT NULL REFERENCES apps(id) ON DELETE CASCADE,
+            ts      TIMESTAMPTZ NOT NULL,
+            data    JSONB NOT NULL,
+            PRIMARY KEY (app_id, ts)
+        )
+    `;
+    await sql`
+        CREATE TABLE IF NOT EXISTS db_metrics (
+            db_id   TEXT NOT NULL REFERENCES databases(id) ON DELETE CASCADE ON UPDATE CASCADE,
+            ts      TIMESTAMPTZ NOT NULL,
+            data    JSONB NOT NULL,
+            PRIMARY KEY (db_id, ts)
+        )
+    `;
 }

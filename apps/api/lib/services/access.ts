@@ -3,13 +3,13 @@ import {
     hasBadOrigin,
     isGloballyAllowed,
     isPrimaryOrigin,
-    usesApiKey,
     type Handler,
     type RequestContext,
 } from "../http";
 import { getAuthUser } from "../auth/apikeys";
 import type { User } from "../auth/session";
 import type { DbRow } from "./databases";
+import { databaseKeyOf, getDbByKey } from "./dbkeys";
 import { ID_RE, err } from "./dbops";
 
 export type Role = "owner" | "manager" | "member";
@@ -56,10 +56,30 @@ export const withAccess =
     ): Handler =>
     async (req, _url, ctx) => {
         const origin = req.headers.get("origin");
-        const foreign = !!origin && !isPrimaryOrigin(origin); /* a browser on a website that isn't us */
-        const checkAgainstList = mutating && foreign && !!opts.listedOrigins;
+        const foreign = !!origin && !isPrimaryOrigin(origin);
 
-        if (mutating && !checkAgainstList && hasBadOrigin(req)) return err("Forbidden", 403);
+        const dbKey = databaseKeyOf(req);
+        if (dbKey) {
+            if (!opts.listedOrigins) return err("Database keys can only run queries", 403);
+
+            const row = await getDbByKey(dbKey, ctx.params.id ?? "");
+            if (!row) return err("Unauthorized", 401);
+
+            if (foreign) {
+                const list = row.allowed_origins ?? [];
+                const ok = list.includes(origin!) || (list.length === 0 && isGloballyAllowed(origin!));
+                if (!ok) return err("This website isn't allowed to use this database", 403);
+            }
+
+            const res = await run(row, req, { id: row.user_id, username: row.owner_username } as User, ctx);
+            return foreign ? withOrigin(res, origin!) : res;
+        }
+
+        if (mutating && foreign && opts.listedOrigins) {
+            return err("Websites have to use a database key (kilndb_...), not an account API key", 403);
+        }
+
+        if (mutating && hasBadOrigin(req)) return err("Forbidden", 403);
 
         const user = await getAuthUser(req);
         if (!user) return err("Unauthorized", 401);
@@ -68,12 +88,5 @@ export const withAccess =
         if (!row) return err("Not found", 404);
         if (!atLeast(row.access_role, min)) return err("You don't have permission to do that", 403);
 
-        if (checkAgainstList) {
-            const list = row.allowed_origins ?? [];
-            const ok = list.includes(origin!) || (list.length === 0 && isGloballyAllowed(origin!));
-            if (!ok || !usesApiKey(req)) return err("This website isn't allowed to use this database", 403);
-        }
-
-        const res = await run(row, req, user, ctx);
-        return checkAgainstList ? withOrigin(res, origin!) : res;
+        return run(row, req, user, ctx);
     };

@@ -13,6 +13,7 @@ import {
 import { ensureNetwork } from "./lib/docker";
 import { env } from "./lib/env";
 import { refreshRoutes, startIngress } from "./lib/ingress";
+import { startMetrics } from "./lib/metrics";
 
 const APP_PATH = /^\/apps\/([a-f0-9]{16})(?:\/(deploy|start|stop|restart|logs))?$/;
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/;
@@ -66,6 +67,7 @@ function parseDeploy(body: any) {
 await ensureNetwork();
 await refreshRoutes();
 startIngress();
+startMetrics();
 
 Bun.serve({
     port: env.PORT,

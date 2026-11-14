@@ -3,7 +3,7 @@
     import { goto } from "$app/navigation";
     import { Plus } from "lucide-svelte";
     import Select from "#lib/components/Select.svelte";
-    import { api, errMsg, fmtDate, type Db, type DbType } from "../../../lib/api";
+    import { api, errMsg, fmtDate, type Db, type DbType } from "#lib/api.js";
 
     const TYPES: { value: DbType; label: string }[] = [
         { value: "postgres", label: "PostgreSQL" },

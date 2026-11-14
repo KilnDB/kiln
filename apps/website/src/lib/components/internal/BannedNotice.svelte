@@ -1,7 +1,7 @@
 <script lang="ts">
     import { goto } from "$app/navigation";
     import { Ban, LogOut } from "lucide-svelte";
-    import { logout } from "../auth.svelte";
+    import { logout } from "#lib/auth.svelte.js";
 
     async function signOut() {
         await logout();

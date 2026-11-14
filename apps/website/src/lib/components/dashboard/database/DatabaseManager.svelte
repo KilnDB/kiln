@@ -15,11 +15,12 @@
         Trash2,
         Table2,
     } from "lucide-svelte";
-    import SharingPanel from "../../lib/components/SharingPanel.svelte";
-        import WebhookPanel from "../../lib/components/WebhookPanel.svelte";
-    import { confirmDialog } from "../../lib/confirm.svelte";
-    import { api, copyText, errMsg, fmtDate, type Db, type DbType } from "../../lib/api";
-  import OriginsPanel from "./OriginsPanel.svelte";
+    import SharingPanel from "#lib/components/dashboard/panels/SharingPanel.svelte";
+        import WebhookPanel from "./WebhookPanel.svelte";
+    import { confirmDialog } from "#lib/confirm.svelte.js";
+    import { api, copyText, errMsg, fmtDate, type Db, type DbType } from "#lib/api.js";
+    import OriginsPanel from "#lib/components/dashboard/panels/OriginsPanel.svelte";
+    import DatabaseKeysPanel from "#lib/components/dashboard/database/DatabaseKeysPanel.svelte";
 
     let {
         id,
@@ -365,6 +366,7 @@
         {#if canWebhook}
             <WebhookPanel dbId={db.id} />
             <OriginsPanel dbId={db.id} />
+            <DatabaseKeysPanel dbId={db.id} />
         {/if}
     {/if}
 

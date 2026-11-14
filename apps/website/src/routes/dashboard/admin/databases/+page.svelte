@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { goto } from "$app/navigation";
-    import { api, errMsg, fmtDate, type Db } from "../../../../lib/api";
+    import { api, errMsg, fmtDate, type Db } from "#lib/api.js";
 
     const LIMIT = 25;
 

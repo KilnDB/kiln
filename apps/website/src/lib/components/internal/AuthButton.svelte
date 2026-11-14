@@ -1,6 +1,6 @@
 <script lang="ts">
-    import { auth, API, logout } from "../auth.svelte";
-    import GithubIcon from "./GithubIcon.svelte";
+    import { auth, API, logout } from "#lib/auth.svelte.js";
+    import GithubIcon from "#lib/components/logos/GithubIcon.svelte";
 </script>
 
 {#if auth.loading}

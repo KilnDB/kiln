@@ -3,8 +3,9 @@
     import { page } from "$app/state";
     import { goto } from "$app/navigation";
     import { ArrowLeft, ExternalLink, Play, Plus, RefreshCw, RotateCw, Square, Trash2, X, Lock } from "lucide-svelte";
-    import { confirmDialog } from "../../../../lib/confirm.svelte";
-    import { api, errMsg, type App } from "../../../../lib/api";
+    import { confirmDialog } from "#lib/confirm.svelte.js";
+    import { api, errMsg, type App } from "#lib/api.js";
+    import MetricsPanel from "#lib/components/dashboard/panels/MetricsPanel.svelte";
 
     const id = page.params.id ?? "";
 
@@ -212,6 +213,8 @@
         </div>
         <pre class="code log" bind:this={logEl}>{log || (tab === "run" ? "No output yet." : "No build log yet.")}</pre>
     </section>
+
+    <MetricsPanel kind="app" id={app.id} />
 
     {#if app.config}
         <section class="panel">

@@ -1,8 +1,8 @@
 <script lang="ts">
     import { page } from "$app/state";
     import { ChevronLeft, ChevronRight } from "lucide-svelte";
-    import { guides } from "../../../../lib/docs/guides";
-    import GuideBlocks from "../../../../lib/components/docs/GuideBlock.svelte";
+    import { guides } from "#lib/docs/guides.js";
+    import GuideBlocks from "#lib/components/docs/GuideBlock.svelte";
 
     let guide = $derived(guides.find((g) => g.slug === page.params.slug));
     let index = $derived(guide ? guides.indexOf(guide) : -1);

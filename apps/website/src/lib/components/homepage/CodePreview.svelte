@@ -1,10 +1,10 @@
 <script lang="ts">
     import { onMount } from "svelte";
-    import TypeScriptLogo from "./TypescriptLogo.svelte";
-    import GoLogo from "./GoLogo.svelte";
-    import RustLogo from "./RustLogo.svelte";
-    import PythonLogo from "./PythonLogo.svelte";
-    import CSharpLogo from "./CSharpLogo.svelte";
+    import TypeScriptLogo from "#lib/components/logos/code-preview/TypescriptLogo.svelte";
+    import GoLogo from "#lib/components/logos/code-preview/GoLogo.svelte";
+    import RustLogo from "#lib/components/logos/code-preview/RustLogo.svelte";
+    import PythonLogo from "#lib/components/logos/code-preview/PythonLogo.svelte";
+    import CSharpLogo from "#lib/components//logos/code-preview/CSharpLogo.svelte";
 
     const files = [
         {

@@ -74,6 +74,7 @@ export type App = {
     private?: boolean;
     auto_deploy?: boolean;
     commit?: { sha: string; subject: string } | null;
+    hook?: boolean;
 };
 
 export type UsageInfo = {
@@ -111,6 +112,41 @@ export type GithubRepo = {
     admin: boolean;
 };
 
+export type MetricsData = {
+    range: string;
+    step: number;
+    times: number[];
+    series: Record<string, (number | null)[]>;
+    limits: { mem: number | null; cpu: number | null };
+};
+
+export type ActivityEntry = {
+    id: string;
+    kind: string;
+    message: string;
+    extra: string | null;
+    link: string | null;
+    actor: string | null;
+    admin: boolean;
+    created_at: string;
+    read?: boolean;
+};
+
+export const fmtDateTime = (iso: string) =>
+    new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+export function timeAgo(iso: string): string {
+    const s = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+    if (s < 60) return "just now";
+    const m = Math.floor(s / 60);
+    if (m < 60) return `${m}m ago`;
+    const h = Math.floor(m / 60);
+    if (h < 24) return `${h}h ago`;
+    const d = Math.floor(h / 24);
+    if (d < 30) return `${d}d ago`;
+    return new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" });
+}
+
 type Options = Omit<RequestInit, "body"> & { json?: unknown; body?: BodyInit | null };
 
 export async function api<T = any>(path: string, opts: Options = {}): Promise<T> {
@@ -133,7 +169,7 @@ export async function api<T = any>(path: string, opts: Options = {}): Promise<T>
 
     const data = await res.json().catch(() => null);
 
-    if (res.status === 403 && data?.banned && auth.user) auth.user.role = "banned";
+    if (res.status === 403 && data?.tos_accepted === false && auth.user) auth.user.tos_accepted = false;
 
     if (!res.ok) {
         throw new ApiError(data?.error ?? `Request failed (${res.status})`, res.status, data?.detail);

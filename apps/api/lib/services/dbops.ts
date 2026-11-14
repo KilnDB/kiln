@@ -43,7 +43,7 @@ export function dbView(row: DbRow, withSecrets = false) {
     return {
         ...base,
         username: row.username,
-        password: row.password,
+        password: row.type === "sqlite" ? undefined : row.password,
         connection: connectionString(row),
     };
 }

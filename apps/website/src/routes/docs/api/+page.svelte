@@ -1,8 +1,8 @@
 <script lang="ts">
     import { onMount, tick } from "svelte";
     import { Search } from "lucide-svelte";
-    import { API } from "../../../lib/auth.svelte";
-    import { operations, tags } from "../../../lib/docs/spec";
+    import { API } from "#lib/auth.svelte.js";
+    import { operations, tags } from "#lib/docs/spec.js";
     import Endpoint from "#lib/components/docs/Endpoint.svelte";
 
     let query = $state("");

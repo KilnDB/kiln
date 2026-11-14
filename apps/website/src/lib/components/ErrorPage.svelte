@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte"
-  import ErrorCat from "./ErrorCat.svelte"
+  import ErrorCat from "#lib/components/cats/ErrorCat.svelte"
 
   let {
     variant = "error",

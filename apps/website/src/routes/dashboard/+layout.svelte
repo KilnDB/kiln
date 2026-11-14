@@ -2,12 +2,13 @@
     import { onMount } from "svelte";
     import { page } from "$app/state";
     import { goto } from "$app/navigation";
-    import ConfirmDialog from "#lib/components/ConfirmDialog.svelte";
-    import BannedNotice from "#lib/components/BannedNotice.svelte";
-    import { confirmDialog } from "../../lib/confirm.svelte";
-    import { auth, loadUser, logout } from "../../lib/auth.svelte";
+    import ConfirmDialog from "#lib/components/internal/ConfirmDialog.svelte";
+    import BannedNotice from "#lib/components/internal/BannedNotice.svelte";
+    import { confirmDialog } from "#lib/confirm.svelte.js";
+    import { auth, loadUser, logout } from "#lib/auth.svelte.js";
     import {
         Database as DatabaseIcon,
+        History,
         Image as ImageIcon,
         KeyRound,
         LayoutDashboard,
@@ -16,7 +17,9 @@
         Box,
     } from "lucide-svelte";
     import "#lib/dashboard.css";
-    import BetaWelcome from "#lib/components/BetaWelcome.svelte";
+    import BetaWelcome from "#lib/components/internal/BetaWelcome.svelte";
+    import TermsGate from "#lib/components/internal/TermsGate.svelte";
+    import NotificationBell from "#lib/components/dashboard/NotificationBell.svelte";
 
     let { children } = $props();
 
@@ -26,6 +29,7 @@
         { href: "/dashboard/cdn", label: "CDN", icon: ImageIcon, exact: false },
         { href: "/dashboard/apps", label: "Apps", icon: Box, exact: false },
         { href: "/dashboard/api-key", label: "API key", icon: KeyRound, exact: false },
+        { href: "/dashboard/activity", label: "Activity", icon: History, exact: false },
     ];
 
     const isActive = (l: (typeof links)[number]) =>
@@ -58,6 +62,8 @@
         <p class="boot">loading…</p>
     {:else if auth.user.role === "banned"}
         <BannedNotice />
+    {:else if !auth.user.tos_accepted}
+        <TermsGate />
     {:else}
         <div class="shell">
             <aside>
@@ -91,6 +97,10 @@
 
             <main>{@render children()}</main>
         </div>
+
+        <div class="bell-corner">
+            <NotificationBell />
+        </div>
     {/if}
 
     <ConfirmDialog />
@@ -110,6 +120,13 @@
         display: grid;
         grid-template-columns: 240px 1fr;
         min-height: 100vh;
+    }
+
+    .bell-corner {
+        position: fixed;
+        top: 1.25rem;
+        right: clamp(1rem, 2.5vw, 2rem);
+        z-index: 40;
     }
 
     aside {
@@ -204,6 +221,12 @@
         padding: 2.5rem clamp(1.25rem, 4vw, 3rem) 4rem;
     }
 
+    @media (max-width: 1400px) {
+        main {
+            padding-top: 4.5rem;
+        }
+    }
+
     @media (max-width: 760px) {
         .shell {
             grid-template-columns: 1fr;
@@ -215,6 +238,7 @@
             flex-direction: row;
             flex-wrap: wrap;
             align-items: center;
+            padding-right: 4.5rem;
             border-right: 0;
             border-bottom: 1px solid var(--line);
         }
@@ -227,6 +251,10 @@
         .me {
             margin-top: 0;
             margin-left: auto;
+        }
+
+        main {
+            padding-top: 2.5rem;
         }
     }
 </style>

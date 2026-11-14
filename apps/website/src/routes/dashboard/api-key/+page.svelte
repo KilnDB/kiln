@@ -1,9 +1,9 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { Check, Copy, KeyRound, RefreshCw, Trash2 } from "lucide-svelte";
-    import { API } from "../../../lib/auth.svelte";
-    import { confirmDialog } from "../../../lib/confirm.svelte";
-    import { api, copyText, errMsg, fmtDate, type ApiKeyInfo } from "../../../lib/api";
+    import { API } from "#lib/auth.svelte.js";
+    import { confirmDialog } from "#lib/confirm.svelte.js";
+    import { api, copyText, errMsg, fmtDate, type ApiKeyInfo } from "#lib/api.js";
 
     let info = $state<ApiKeyInfo | null | undefined>(undefined);
     let fresh = $state("");

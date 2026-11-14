@@ -1,6 +1,6 @@
 export const API = "https://api.kilndb.com";
 
-export type User = { login: string; avatar_url: string; role: string | null };
+export type User = { login: string; avatar_url: string; role: string | null; tos_accepted: boolean };
 
 export const auth = $state<{ user: User | null; loading: boolean }>({
     user: null,
@@ -13,7 +13,8 @@ function normalize(raw: any): User | null {
     const login = d.login ?? d.username ?? d.name;
     const avatar_url = d.avatar_url ?? d.avatarUrl ?? d.avatar ?? d.picture ?? "";
     const role = typeof d.role === "string" ? d.role : null;
-    return login ? { login, avatar_url, role } : null;
+    const tos_accepted = d.tos_accepted === true;
+    return login ? { login, avatar_url, role, tos_accepted } : null;
 }
 
 function saveLocal(user: User) {
@@ -44,6 +45,7 @@ export async function loadUser() {
             login,
             avatar_url: params.get("avatar_url") ?? params.get("avatar") ?? "",
             role: null,
+            tos_accepted: false,
         };
         auth.user = user;
         saveLocal(user);
@@ -66,6 +68,23 @@ export async function loadUser() {
         auth.user = readLocal();
     } finally {
         auth.loading = false;
+    }
+}
+
+export async function acceptTerms(): Promise<string | null> {
+    try {
+        const res = await fetch(`${API}/auth/accept-terms`, { method: "POST", credentials: "include" });
+        if (!res.ok) {
+            const data = await res.json().catch(() => null);
+            return data?.error ?? `Request failed (${res.status})`;
+        }
+        if (auth.user) {
+            auth.user.tos_accepted = true;
+            saveLocal(auth.user);
+        }
+        return null;
+    } catch {
+        return "Couldn't reach Kiln, try again";
     }
 }
 

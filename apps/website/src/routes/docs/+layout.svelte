@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { page } from "$app/state";
-    import { auth, loadUser } from "../../lib/auth.svelte";
+    import { auth, loadUser } from "#lib/auth.svelte.js";
     import "#lib/dashboard.css";
 
     let { children } = $props();

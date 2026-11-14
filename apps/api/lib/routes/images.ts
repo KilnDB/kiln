@@ -9,6 +9,7 @@ import {
 } from "../services/processor";
 import { classify, cleanName, limitFor, looksRight, typeList } from "../services/filetypes";
 import { cdnFull, cdnRoom } from "../services/limits";
+import { logActivity } from "../services/activity";
 
 const ID_PATTERN = /^[a-f0-9]{32}$/;
 
@@ -119,6 +120,12 @@ export const imagesRoutes: Record<string, Handler> = {
             RETURNING id, variants, created_at, name, mime, kind
         `;
 
+        logActivity({
+            userId: user.id,
+            kind: "upload.created",
+            target: { type: "file", id: image.id, name: image.name },
+            detail: { kind: info.kind, bytes: stored },
+        });
         return Response.json({ image }, { status: 201 });
     },
 
@@ -148,6 +155,7 @@ export const imagesRoutes: Record<string, Handler> = {
         }
 
         await sql`DELETE FROM images WHERE id = ${id} AND user_id = ${user.id}`;
+        logActivity({ userId: user.id, kind: "upload.deleted", target: { type: "file", id, name: image.name } });
         return new Response(null, { status: 204 });
     },
 };

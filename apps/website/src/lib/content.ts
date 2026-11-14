@@ -54,6 +54,80 @@ export const content = {
             ["Connect to your database with no delay", "Latency between your app and your data"],
         ],
     },
+
+    // FACT CHECK THESE BEFORE WE PUSH THESE TO THE WEBSITE
+    metrics: {
+        title: "How Kiln compares",
+        intro: "What you get on each platform's entry plan, side by side.",
+        columns: [
+            { name: "Kiln", logo: null, showName: true },
+            { name: "Supabase", logo: "supabase", showName: false },
+            { name: "Railway", logo: "railway", showName: false },
+            { name: "Render", logo: "render", showName: false },
+        ],
+        rows: [
+            {
+                label: "Database types",
+                values: [
+                    "Postgres, Redis, MongoDB, SQLite",
+                    "Postgres",
+                    "Postgres, MySQL, MongoDB, Redis",
+                    "Postgres, Key Value (Redis-compatible)",
+                ],
+            },
+            {
+                label: "Run apps from a Git repo",
+                values: [
+                    "Yes, from GitHub with Docker",
+                    "Edge Functions",
+                    "Yes, Dockerfiles and Git deploys",
+                    "Yes, Docker and Git deploys",
+                ],
+            },
+            {
+                label: "Files and storage",
+                values: [
+                    "CDN included for images, video, audio, documents and fonts",
+                    "File storage, 1 GB free",
+                    "Volumes & object storage, billed per GB",
+                    "Static sites, disks from $0.25/GB",
+                ],
+            },
+            {
+                label: "Free allowance",
+                values: [
+                    "5 databases, 3 apps, 1 GB of CDN",
+                    "2 projects, 500 MB database each, 1 GB of files",
+                    "$5 trial credit, then $1/mo free credit",
+                    "Free web service (750 hrs/mo), 1 GB Postgres for 30 days, 25 MB Key Value",
+                ],
+            },
+            {
+                label: "When idle",
+                values: [
+                    "Nothing sleeps or expires on its own",
+                    "Free projects pause after a week of inactivity",
+                    "Paid services stay on",
+                    "Free web services sleep after 15 minutes, free Postgres expires after 30 days",
+                ],
+            },
+            {
+                label: "Pricing",
+                values: [
+                    "Free completely until you pick your plan",
+                    "Free, then from $25/month",
+                    "Free tier, paid from $5/month plus usage",
+                    "Free tier, paid from $6/month per database or $7/month per service",
+                ],
+            },
+        ],
+        note: "Other platforms' details were checked in November 2026 against their public pricing and docs. Plans change, so check their sites before you decide. Kiln's numbers are for the standard plan.",
+        sources: [
+            { label: "Supabase pricing", href: "https://supabase.com/pricing" },
+            { label: "Railway pricing", href: "https://railway.com/pricing" },
+            { label: "Render free tier", href: "https://render.com/docs/free" },
+        ],
+    },
     cta: {
         title: "Ready to fire it up?",
         body: "Log in with GitHub to get started.",

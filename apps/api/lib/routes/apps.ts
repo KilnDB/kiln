@@ -14,6 +14,7 @@ import {
 import { RunnerError, runner, runnerEnabled, type RunnerApp } from "../services/runner";
 import { encrypt, secretsEnabled } from "../services/secrets";
 import { checkCount } from "../services/limits";
+import { logActivity } from "../services/activity";
 
 const MAX_APPS = 3;
 const MAX_ENV_VARS = 50;
@@ -144,6 +145,8 @@ const withApp =
         return run(app as AppRow, req, ctx);
     };
 
+const DONE = { start: "started", stop: "stopped", restart: "restarted" } as const;
+
 const control = (action: "start" | "stop" | "restart"): Handler =>
     withApp(true, async (app) => {
         try {
@@ -151,6 +154,11 @@ const control = (action: "start" | "stop" | "restart"): Handler =>
         } catch (e) {
             return runnerErr(e);
         }
+        logActivity({
+            userId: app.user_id,
+            kind: `app.${DONE[action]}`,
+            target: { type: "app", id: app.id, name: app.name },
+        });
         return Response.json({ ok: true });
     });
 
@@ -211,11 +219,18 @@ export const appsRoutes: Record<string, Handler> = {
         }
 
         try {
-            await deployApp(app);
+            await deployApp(app, { trigger: "create" });
         } catch (e) {
             await sql`DELETE FROM apps WHERE id = ${id}`;
             return runnerErr(e);
         }
+
+        logActivity({
+            userId: user.id,
+            kind: "app.created",
+            target: { type: "app", id, name },
+            detail: { repo: app.repo_url },
+        });
 
         return Response.json({ app: view(app, null), warning }, { status: 201 });
     },
@@ -240,6 +255,12 @@ export const appsRoutes: Record<string, Handler> = {
         }
 
         await sql`UPDATE apps SET auto_deploy = ${body.auto_deploy} WHERE id = ${app.id}`;
+        logActivity({
+            userId: app.user_id,
+            kind: "app.autodeploy",
+            target: { type: "app", id: app.id, name: app.name },
+            detail: { on: body.auto_deploy },
+        });
         return Response.json({ auto_deploy: body.auto_deploy });
     }),
 
@@ -263,6 +284,8 @@ export const appsRoutes: Record<string, Handler> = {
             return runnerErr(e);
         }
         await sql`DELETE FROM apps WHERE id = ${app.id}`;
+
+        logActivity({ userId: app.user_id, kind: "app.deleted", target: { type: "app", id: app.id, name: app.name } });
 
         if (app.github_hook_id && app.github_repo_id) {
             const [other] = await sql`
@@ -325,6 +348,12 @@ export const appsRoutes: Record<string, Handler> = {
         }
 
         const rows = await sql`SELECT key FROM app_env WHERE app_id = ${app.id} ORDER BY key`;
+        logActivity({
+            userId: app.user_id,
+            kind: "app.env_changed",
+            target: { type: "app", id: app.id, name: app.name },
+            detail: { set: Object.keys(set), removed: remove.filter((k) => typeof k === "string") },
+        });
         return Response.json({ env: rows.map((r: { key: string }) => r.key) });
     }),
 };

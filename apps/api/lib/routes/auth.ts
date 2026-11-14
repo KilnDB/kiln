@@ -25,6 +25,7 @@ import {
     upsertUser,
 } from "../auth/session";
 import { BETA_COOKIE, betaCookie, redeemBetaInvite } from "../services/beta";
+import { describeAgent, logActivity } from "../services/activity";
 
 const loginError = (reason: string, req: Request, ctx: RequestContext) => {
     void logAuthEvent("login_failed", req, ctx.ip);
@@ -56,6 +57,13 @@ export const authRoutes: Record<string, Handler> = {
             const sessionToken = await createSession(user.id);
 
             await logAuthEvent("login", req, ctx.ip, user.id);
+
+            logActivity({
+                userId: user.id,
+                kind: "login",
+                detail: describeAgent(req.headers.get("user-agent")),
+                notify: true,
+            });
 
             const cookies = [sessionCookie(sessionToken), clearStateCookie()];
             let destination = env.FRONTEND_URL;

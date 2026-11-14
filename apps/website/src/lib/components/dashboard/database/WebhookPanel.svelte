@@ -1,8 +1,8 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { ArrowRight, BellRing, Check, Plug, Unplug } from "lucide-svelte";
-    import { confirmDialog } from "../../lib/confirm.svelte";
-    import { api, errMsg } from "../../lib/api";
+    import { confirmDialog } from "#lib/confirm.svelte.js";
+    import { api, errMsg } from "#lib/api.js";
 
     let { dbId }: { dbId: string } = $props();
 

@@ -1,10 +1,10 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { Check, Trash2, Upload } from "lucide-svelte";
-    import FileThumb from "../../../lib/components/FileThumb.svelte";
-    import { confirmDialog } from "../../../lib/confirm.svelte";
-    import { api, copyText, errMsg, fmtBytes, fmtDate, type CdnImage } from "../../../lib/api";
-    import UsageMeters from "../../../lib/components/UsageMeters.svelte";
+    import FileThumb from "#lib/components/dashboard/FileThumb.svelte";
+    import { confirmDialog } from "#lib/confirm.svelte.js";
+    import { api, copyText, errMsg, fmtBytes, fmtDate, type CdnImage } from "#lib/api.js";
+    import UsageMeters from "#lib/components/dashboard/panels/UsageMeters.svelte";
 
     let meters = $state<{ refresh: () => void }>();
 

@@ -18,7 +18,7 @@
     import { auth, loadUser } from "../../lib/auth.svelte";
     import { api, errMsg, type Db } from "../../lib/api";
     import { confirmDialog } from "../../lib/confirm.svelte";
-    import ConfirmDialog from "../../lib/components/ConfirmDialog.svelte";
+    import ConfirmDialog from "../components/internal/ConfirmDialog.svelte";
     import CodeEditor from "./CodeEditor.svelte";
     import DataGrid from "./DataGrid.svelte";
     import TableEditor from "./TableEditor.svelte";

@@ -2,8 +2,8 @@
     import { onMount } from "svelte";
     import { goto } from "$app/navigation";
     import { ArrowRight } from "lucide-svelte";
-    import { guides } from "../../lib/docs/guides";
-    import { operations } from "../../lib/docs/spec";
+    import { guides } from "#lib/docs/guides.js";
+    import { operations } from "#lib/docs/spec.js";
 
     onMount(() => {
         const id = location.hash.slice(1);

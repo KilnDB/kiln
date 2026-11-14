@@ -1,8 +1,10 @@
 import type { ServerWebSocket } from "bun";
 import { docker } from "./docker";
 import { env } from "./env";
+import { countIn, countOut, countRequest } from "./metrics";
 
 const routes = new Map<string, number>();
+const ids = new Map<string, string>();
 
 export const usedPorts = () => new Set(routes.values());
 
@@ -10,13 +12,17 @@ export async function refreshRoutes() {
     const out = await docker(
         "ps", "-a",
         "--filter", "label=kiln.app=1",
-        "--format", '{{.Label "kiln.slug"}}\t{{.Label "kiln.hostport"}}',
+        "--format", '{{.Label "kiln.slug"}}\t{{.Label "kiln.hostport"}}\t{{.Label "kiln.id"}}',
     ).catch(() => "");
 
     routes.clear();
+    ids.clear();
     for (const line of out.split("\n")) {
-        const [slug, port] = line.split("\t");
-        if (slug && port) routes.set(slug, Number(port));
+        const [slug, port, id] = line.split("\t");
+        if (slug && port) {
+            routes.set(slug, Number(port));
+            if (id) ids.set(slug, id);
+        }
     }
 }
 
@@ -33,11 +39,24 @@ const page = (status: number, title: string, text: string) =>
         },
     );
 
-type WsData = {
-    target: string;
-    protocols: string[];
-    upstream?: WebSocket;
-    queue: (string | Uint8Array<ArrayBuffer>)[];
+type WsData = { id?: string; target: string; protocols: string[]; upstream?: WebSocket; queue: (string | Buffer)[] };
+
+const size = (m: string | ArrayBuffer | Buffer) => (typeof m === "string" ? Buffer.byteLength(m) : m.byteLength);
+
+const toSend = (m: string | Buffer) => (typeof m === "string" ? m : new Uint8Array(m));
+
+const counter = (id: string, add: (id: string, bytes: number) => void) =>
+    new TransformStream<Uint8Array, Uint8Array>({
+        transform(chunk, controller) {
+            add(id, chunk.byteLength);
+            controller.enqueue(chunk);
+        },
+    });
+
+const headerBytes = (h: Headers) => {
+    let n = 0;
+    h.forEach((v, k) => (n += k.length + v.length + 4));
+    return n;
 };
 
 export function startIngress() {
@@ -46,12 +65,14 @@ export function startIngress() {
         idleTimeout: 255,
 
         async fetch(req, server) {
+            const started = performance.now();
             const host = (req.headers.get("host") ?? "").split(":")[0]!.toLowerCase();
             const suffix = `.${env.APPS_DOMAIN}`;
             const slug = host.endsWith(suffix) ? host.slice(0, -suffix.length) : "";
             const port = routes.get(slug);
             if (!port) return page(404, "No app here", "Nothing is hosted at this address.");
 
+            const id = ids.get(slug);
             const url = new URL(req.url);
 
             if (req.headers.get("upgrade")?.toLowerCase() === "websocket") {
@@ -60,11 +81,15 @@ export function startIngress() {
                     .map((s) => s.trim())
                     .filter(Boolean);
                 const data: WsData = {
+                    id,
                     target: `ws://127.0.0.1:${port}${url.pathname}${url.search}`,
                     protocols,
                     queue: [],
                 };
-                if (server.upgrade(req, { data })) return undefined as unknown as Response;
+                if (server.upgrade(req, { data })) {
+                    if (id) countRequest(id, 101, performance.now() - started);
+                    return undefined as unknown as Response;
+                }
                 return new Response("Upgrade failed", { status: 400 });
             }
 
@@ -74,16 +99,30 @@ export function startIngress() {
             headers.set("x-forwarded-proto", env.APPS_PUBLIC_BASE.startsWith("https") ? "https" : "http");
             headers.set("accept-encoding", "identity");
 
+            if (id) countIn(id, headerBytes(req.headers));
+            const body = id && req.body ? req.body.pipeThrough(counter(id, countIn)) : req.body;
+
+            let upstream: Response;
             try {
-                return await fetch(`http://127.0.0.1:${port}${url.pathname}${url.search}`, {
+                upstream = await fetch(`http://127.0.0.1:${port}${url.pathname}${url.search}`, {
                     method: req.method,
                     headers,
-                    body: req.body,
+                    body,
                     redirect: "manual",
                 });
             } catch {
+                if (id) countRequest(id, 502, performance.now() - started);
                 return page(502, "This app isn't responding", "It may be stopped, still starting, or crashed.");
             }
+
+            if (id) countRequest(id, upstream.status, performance.now() - started);
+            if (!id || !upstream.body) return upstream;
+
+            return new Response(upstream.body.pipeThrough(counter(id, countOut)), {
+                status: upstream.status,
+                statusText: upstream.statusText,
+                headers: upstream.headers,
+            });
         },
 
         websocket: {
@@ -92,30 +131,21 @@ export function startIngress() {
                 up.binaryType = "arraybuffer";
                 ws.data.upstream = up;
                 up.onopen = () => {
-                    for (const m of ws.data.queue) up.send(m);
+                    for (const m of ws.data.queue) up.send(toSend(m));
                     ws.data.queue = [];
                 };
-                up.onmessage = (e) => ws.send(e.data as string | ArrayBuffer);
+                up.onmessage = (e) => {
+                    if (ws.data.id) countOut(ws.data.id, size(e.data as string | ArrayBuffer));
+                    ws.send(e.data as string | ArrayBuffer);
+                };
                 up.onclose = () => ws.close();
                 up.onerror = () => ws.close();
             },
             message(ws: ServerWebSocket<WsData>, message: string | Buffer) {
+                if (ws.data.id) countIn(ws.data.id, size(message));
                 const up = ws.data.upstream;
-
-                const payload: string | Uint8Array<ArrayBuffer> =
-                    typeof message === "string"
-                        ? message
-                        : new Uint8Array(new ArrayBuffer(message.byteLength));
-
-                if (typeof message !== "string") {
-                    (payload as Uint8Array<ArrayBuffer>).set(message);
-                }
-
-                if (up?.readyState === WebSocket.OPEN) {
-                    up.send(payload);
-                } else {
-                    ws.data.queue.push(payload);
-                }
+                if (up?.readyState === WebSocket.OPEN) up.send(toSend(message));
+                else ws.data.queue.push(message);
             },
             close(ws: ServerWebSocket<WsData>) {
                 ws.data.upstream?.close();

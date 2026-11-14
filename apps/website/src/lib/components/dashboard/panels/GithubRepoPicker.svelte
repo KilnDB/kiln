@@ -1,8 +1,8 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { Lock, Plug, RefreshCw, Search, Unplug } from "lucide-svelte";
-    import { confirmDialog } from "../../lib/confirm.svelte";
-    import { ApiError, api, errMsg, fmtDate, type GithubRepo, type GithubStatus } from "../../lib/api";
+    import { confirmDialog } from "#lib/confirm.svelte.js";
+    import { ApiError, api, errMsg, fmtDate, type GithubRepo, type GithubStatus } from "#lib/api.js";
 
     let { onpick }: { onpick: (repo: GithubRepo | null) => void } = $props();
 

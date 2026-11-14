@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { Plus, X } from "lucide-svelte";
-    import { api, errMsg } from "../../lib/api";
+    import { api, errMsg } from "#lib/api.js";
 
     let { dbId }: { dbId: string } = $props();
 
@@ -83,10 +83,10 @@
             </button>
         </div>
 
-        <p class="note" style="margin-top: 0.75rem">
-            Use the exact address, like <code>https://itsbr0dyy.dev</code>, <code>https://repo.itsbr0dyy.dev</code> or
-            <code>http://localhost:3000</code>. No path or trailing slash, and <code>http://</code> only works for
-            localhost.
+        <p class="note">
+            Choose which websites can send queries to this database from a browser. Each website sends a database key
+            (create one below), and Kiln's own dashboard always works. With an empty list, only Kiln and the sites its
+            operator allows can.
         </p>
     {/if}
 </section>

@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { Check, Copy, FlaskConical, Trash2 } from "lucide-svelte";
-    import { api, copyText, errMsg, fmtDate } from "../../../../lib/api";
+    import { api, copyText, errMsg, fmtDate } from "#lib/api.js";
 
     type Invite = {
         id: string;

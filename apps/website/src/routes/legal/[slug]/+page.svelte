@@ -1,6 +1,6 @@
 <script lang="ts">
     import { page } from "$app/state";
-    import { policies } from "#lib/legal/policies.ts";
+    import { policies } from "#lib/legal/policies.js";
     import GuideBlock from "#lib/components/docs/GuideBlock.svelte";
 
     let policy = $derived(policies.find((p) => p.slug === page.params.slug));

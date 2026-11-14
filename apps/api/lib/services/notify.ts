@@ -1,4 +1,5 @@
 import { sendEmbed, type Color, type Field } from "./discord";
+import { logActivity } from "./activity";
 
 export type Actor = { username: string; admin?: boolean };
 
@@ -33,10 +34,24 @@ const by = (actor: Actor) => `@${actor.username}${actor.admin ? " (admin)" : ""}
 
 export function announceDb(
     kind: Kind,
-    db: { id: string; name: string; type: string; webhook_url?: string | null },
+    db: { id: string; name: string; type: string; user_id?: string; webhook_url?: string | null },
     actor?: Actor,
     extra: Field[] = [],
 ) {
+    if (db.user_id) {
+        logActivity({
+            userId: db.user_id,
+            kind: `db.${kind}`,
+            target: { type: "database", id: db.id, name: db.name },
+            actor: actor?.username ?? null,
+            detail: {
+                ...(actor?.admin ? { admin: true } : {}),
+                ...(extra.length ? { changes: extra.map((f) => ({ name: f.name, value: f.value.replace(/`/g, "") })) } : {}),
+            },
+            notify: kind === "created",
+        });
+    }
+
     if (!db.webhook_url) return;
 
     const fields: Field[] = [

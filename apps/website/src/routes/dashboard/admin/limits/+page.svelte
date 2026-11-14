@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import LimitRow from "#lib/components/LimitRow.svelte";
-    import { api, errMsg } from "../../../../lib/api";
+    import { api, errMsg } from "#lib/api.js";
 
     type RoleLimits = { role: string; databases: number | null; apps: number | null; cdn_bytes: number | null };
 

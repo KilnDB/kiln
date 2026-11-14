@@ -2,8 +2,8 @@
     import { page } from "$app/state";
     import { goto } from "$app/navigation";
     import { FlaskConical } from "lucide-svelte";
-    import { auth } from "../../lib/auth.svelte";
-    import { api, fmtBytes, type UsageInfo } from "../../lib/api";
+    import { auth } from "#lib/auth.svelte.js";
+    import { api, fmtBytes, type UsageInfo } from "#lib/api.js";
 
     let data = $state<UsageInfo | null>(null);
 

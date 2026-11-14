@@ -1,19 +1,20 @@
 <script lang="ts">
     import { onMount } from "svelte";
-    import { content } from "../lib/content";
+    import { content } from "#lib/content.js";
     import { goto } from "$app/navigation";
-    import { takeReturn } from "../lib/return";
-    import { loadUser, auth } from "../lib/auth.svelte";
-    import AuthButton from "../lib/components/AuthButton.svelte";
-    import CatPeek from "../lib/components/CatPeek.svelte";
-    import Doodles from "../lib/components/Doodles.svelte";
-    import Cat from "../lib/components/Cat.svelte";
-    import CatLoaf from "../lib/components/CatLoaf.svelte";
-    import CatSleep from "../lib/components/CatSleep.svelte";
-    import HeroCat from "../lib/components/HeroCat.svelte";
-    import DiscordButton from "../lib/components/DiscordButton.svelte";
-    import CodePreview from "../lib/components/CodePreview.svelte";
-    import SketchArrow from "../lib/components/SketchArrow.svelte";
+    import { takeReturn } from "#lib/return.js";
+    import { loadUser, auth } from "#lib/auth.svelte.js";
+    import AuthButton from "#lib/components/internal/AuthButton.svelte";
+    import CatPeek from "#lib/components/cats/CatPeek.svelte";
+    import Doodles from "#lib/components/homepage/Doodles.svelte";
+    import Cat from "#lib/components/cats/Cat.svelte";
+    import CatLoaf from "#lib/components/cats/CatLoaf.svelte";
+    import CatSleep from "#lib/components/cats/CatSleep.svelte";
+    import HeroCat from "#lib/components/cats/HeroCat.svelte";
+    import DiscordButton from "#lib/components/homepage/DiscordButton.svelte";
+    import CodePreview from "#lib/components/homepage/CodePreview.svelte";
+    import SketchArrow from "#lib/components/homepage/SketchArrow.svelte";
+    import MetricsComparison from "#lib/components/homepage/MetricsComparison.svelte";
     import { ArrowRight } from "lucide-svelte";
 
     onMount(async () => {
@@ -124,6 +125,8 @@
             </table>
         </div>
     </section>
+
+    <MetricsComparison />
 
     <section class="cta">
         <div class="doodles"><Doodles /></div>
@@ -264,19 +267,6 @@
         width: 140px;
         justify-self: end;
         transform: rotate(6deg);
-    }
-
-    .pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.4rem;
-        margin-top: 0.5rem;
-        padding: 0.5rem 1.1rem;
-        border: 2px solid var(--line);
-        border-radius: 999px;
-        text-decoration: none;
-        font-weight: 600;
-        transition: border-color 0.15s, color 0.15s;
     }
 
     .soon {

@@ -2,6 +2,7 @@ import { hasBadOrigin, type Handler } from "../http";
 import { getSessionUser } from "../auth/session";
 import { deleteApiKey, getApiKeyInfo, regenerateApiKey } from "../auth/apikeys";
 import { bannedResponse } from "../auth/roles";
+import { hasAcceptedTerms, tosResponse } from "../auth/terms";
 
 async function sessionUser(req: Request, mutating: boolean) {
     if (mutating && hasBadOrigin(req)) {
@@ -10,6 +11,7 @@ async function sessionUser(req: Request, mutating: boolean) {
     const user = await getSessionUser(req);
     if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
     if (user.role === "banned") return bannedResponse();
+    if (!(await hasAcceptedTerms(user.id))) return tosResponse();
     return user;
 }
 

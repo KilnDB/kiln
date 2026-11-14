@@ -1,9 +1,9 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { ArrowUpCircle, Check, Copy, Link2, Trash2, UserMinus } from "lucide-svelte";
-    import { auth } from "../../lib/auth.svelte";
-    import { confirmDialog } from "../../lib/confirm.svelte";
-    import { api, copyText, errMsg, fmtDate, type Invite, type Member, type Role } from "../../lib/api";
+    import { auth } from "#lib/auth.svelte.js";
+    import { confirmDialog } from "#lib/confirm.svelte.js";
+    import { api, copyText, errMsg, fmtDate, type Invite, type Member, type Role } from "#lib/api.js";
 
     let { dbId, role }: { dbId: string; role: Role } = $props();
 

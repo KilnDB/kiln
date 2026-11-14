@@ -30,4 +30,5 @@ export const env = {
     MAX_REPO_MB: num("MAX_REPO_MB", 200),
     MAX_MEMORY_MB: num("MAX_MEMORY_MB", 2048),
     MAX_CPUS: num("MAX_CPUS", 2),
+    API_URL: (process.env.API_URL ?? "http://localhost:4000").replace(/\/$/, ""),
 };

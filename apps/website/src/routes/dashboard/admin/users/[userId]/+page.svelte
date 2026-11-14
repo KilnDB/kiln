@@ -3,11 +3,11 @@
     import { page } from "$app/state";
     import { ArrowLeft, ExternalLink, Trash2 } from "lucide-svelte";
     import Select from "#lib/components/Select.svelte";
-    import FileThumb from "#lib/components/FileThumb.svelte";
-    import { confirmDialog } from "../../../../../lib/confirm.svelte";
-    import { api, errMsg, fmtDate, type CdnImage, type Db } from "../../../../../lib/api";
-    import LimitRow from "../../../../../lib/components/LimitRow.svelte";
-    import { fmtBytes, ApiError } from "../../../../../lib/api";
+    import FileThumb from "#lib/components/dashboard/FileThumb.svelte";
+    import { confirmDialog } from "#lib/confirm.svelte.js";
+    import { api, errMsg, fmtDate, type CdnImage, type Db } from "#lib/api.js";
+    import LimitRow from "#lib/components/LimitRow.svelte";
+    import { fmtBytes, ApiError } from "#lib/api.js";
     import { goto } from "$app/navigation";
 
     type Eff = number | null;

@@ -1,6 +1,7 @@
 import { sql } from "../db";
 import { getSessionUser, randomToken, type User } from "./session";
 import { BannedError } from "./roles";
+import { TosRequiredError, hasAcceptedTerms } from "./terms";
 
 const KEY_PREFIX = "kiln_";
 
@@ -70,5 +71,6 @@ export async function getAuthUser(req: Request): Promise<User | null> {
     const token = bearerToken(req);
     const user = token ? await getApiKeyUser(token) : await getSessionUser(req);
     if (user?.role === "banned") throw new BannedError();
+    if (user && !(await hasAcceptedTerms(user.id))) throw new TosRequiredError();
     return user;
 }

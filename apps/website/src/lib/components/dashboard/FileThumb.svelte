@@ -1,6 +1,6 @@
 <script lang="ts">
     import { File, FileArchive, FileAudio, FileText, FileVideo, Type } from "lucide-svelte";
-    import type { CdnImage } from "../../lib/api";
+    import type { CdnImage } from "../../api";
 
     let { file }: { file: CdnImage } = $props();
 
