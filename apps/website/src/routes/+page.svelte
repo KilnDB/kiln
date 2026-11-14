@@ -15,7 +15,6 @@
     import CodePreview from "#lib/components/homepage/CodePreview.svelte";
     import SketchArrow from "#lib/components/homepage/SketchArrow.svelte";
     import MetricsComparison from "#lib/components/homepage/MetricsComparison.svelte";
-    import { ArrowRight } from "lucide-svelte";
 
     onMount(async () => {
         await loadUser();

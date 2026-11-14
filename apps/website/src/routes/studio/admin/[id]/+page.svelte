@@ -1,6 +1,6 @@
 <script lang="ts">
     import { page } from "$app/state";
-    import Studio from "../../../../lib/studio/Studio.svelte";
+    import Studio from "#lib/studio/Studio.svelte";
 </script>
 
 {#key page.params.id}

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { ArrowRight } from "lucide-svelte";
-    import { policies } from "../../lib/legal/policies";
+    import { policies } from "#lib/legal/policies.ts";
 </script>
 
 <main>

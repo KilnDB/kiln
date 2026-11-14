@@ -3,9 +3,9 @@
     import { page } from "$app/state";
     import { goto } from "$app/navigation";
     import { Database as DatabaseIcon } from "lucide-svelte";
-    import { API, auth, loadUser } from "../../../lib/auth.svelte";
-    import { setReturn } from "../../../lib/return";
-    import { api, errMsg, fmtDate } from "../../../lib/api";
+    import { API, auth, loadUser } from "#lib/auth.svelte.ts";
+    import { setReturn } from "#lib/return.ts";
+    import { api, errMsg, fmtDate } from "#lib/api.ts";
     import "#lib/dashboard.css";
 
     type Preview = { database: string; type: string; invited_by: string; expires_at: string };

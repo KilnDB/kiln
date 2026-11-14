@@ -1,6 +1,6 @@
 <script lang="ts">
     import "#lib/dashboard.css";
-    import { hasPlaceholders } from "../../lib/legal/config";
+    import { hasPlaceholders } from "#lib/legal/config.ts";
 
     let { children } = $props();
 </script>
