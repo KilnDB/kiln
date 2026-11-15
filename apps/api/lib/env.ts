@@ -25,4 +25,8 @@ export const env = {
     GITHUB_WEBHOOK_SECRET: process.env.GITHUB_WEBHOOK_SECRET ?? "",
     GITHUB_WEBHOOK_URL: process.env.GITHUB_WEBHOOK_URL ?? "",
     ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS ?? "https://dev.kilndb.com",
+    CLOUDFLARE_API_TOKEN: process.env.CLOUDFLARE_API_TOKEN ?? "",
+    CLOUDFLARE_ZONE_ID: process.env.CLOUDFLARE_ZONE_ID ?? "",
+    APPS_DOMAIN: (process.env.APPS_DOMAIN ?? "").toLowerCase(),
+    MAX_CUSTOM_HOSTNAMES: Number(process.env.MAX_CUSTOM_HOSTNAMES ?? 100), /* stays inside Cloudflare's free 100 */
 };

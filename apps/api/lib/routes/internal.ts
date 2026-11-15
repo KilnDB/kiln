@@ -57,4 +57,17 @@ export const internalRoutes: Record<string, Handler> = {
         await saveAppSamples(body.samples);
         return new Response(null, { status: 204 });
     },
+    "GET /internal/domains/resolve": async (req, url) => {
+        if (!isRunner(req)) return err("Not found", 404);
+
+        const host = (url.searchParams.get("host") ?? "").toLowerCase();
+        const [row] = await sql`
+            SELECT a.id, a.slug
+            FROM app_domains d
+            JOIN apps a ON a.id = d.app_id
+            WHERE d.domain = ${host} AND d.cf_id IS NOT NULL AND d.status IN ('pending', 'active')
+        `;
+        if (!row) return err("Not found", 404);
+        return Response.json({ id: row.id, slug: row.slug });
+    },
 };

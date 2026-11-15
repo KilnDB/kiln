@@ -15,6 +15,7 @@ import { RunnerError, runner, runnerEnabled, type RunnerApp } from "../services/
 import { encrypt, secretsEnabled } from "../services/secrets";
 import { checkCount } from "../services/limits";
 import { logActivity } from "../services/activity";
+import { removeDomainsOf } from "../services/domains";
 
 const MAX_APPS = 3;
 const MAX_ENV_VARS = 50;
@@ -286,6 +287,8 @@ export const appsRoutes: Record<string, Handler> = {
         await sql`DELETE FROM apps WHERE id = ${app.id}`;
 
         logActivity({ userId: app.user_id, kind: "app.deleted", target: { type: "app", id: app.id, name: app.name } });
+
+        await removeDomainsOf([app.id]).catch((e) => console.error("Couldn't remove the app's custom domains:", e));
 
         if (app.github_hook_id && app.github_repo_id) {
             const [other] = await sql`

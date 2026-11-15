@@ -5,5 +5,9 @@
   "scripts": {
     "all": "bun run --parallel --filter './apps/{website,api,cdn,image-processor,runner}' dev",
     "dev": "bun run all"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "@types/node": "^26.6.6"
   }
 }

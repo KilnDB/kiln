@@ -3,6 +3,7 @@ import { removeContainer } from "./databases";
 import { deleteLink, getToken, removeHook } from "./github";
 import { deleteFromProcessor } from "./processor";
 import { runner } from "./runner";
+import { removeDomainsOf } from "../services/domains";
 
 export type PurgeResult =
     | { ok: true; counts: { databases: number; apps: number; files: number }; failures: string[] }
@@ -30,6 +31,7 @@ export async function purgeUser(userId: string, force = false): Promise<PurgeRes
         SELECT id, name, repo_url, github_hook_id FROM apps WHERE user_id = ${userId}
     `) as { id: string; name: string; repo_url: string; github_hook_id: string | null }[];
     const token = await getToken(userId).catch(() => null);
+    await removeDomainsOf(apps.map((a) => a.id)).catch(() => {});
     for (const a of apps) {
         await attempt(`app ${a.name}`, () => runner.remove(a.id));
         if (token && a.github_hook_id) {

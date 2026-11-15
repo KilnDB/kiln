@@ -259,4 +259,21 @@ export async function migrate() {
             PRIMARY KEY (db_id, ts)
         )
     `;
+
+    await sql`
+        CREATE TABLE IF NOT EXISTS app_domains (
+            id          TEXT PRIMARY KEY,
+            app_id      TEXT NOT NULL REFERENCES apps(id) ON DELETE CASCADE,
+            domain      TEXT NOT NULL,
+            token       TEXT NOT NULL,
+            status      TEXT NOT NULL DEFAULT 'unverified',
+            cf_id       TEXT,
+            detail      TEXT,
+            created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+            checked_at  TIMESTAMPTZ,
+            UNIQUE (app_id, domain)
+        )
+    `;
+
+    await sql`CREATE UNIQUE INDEX IF NOT EXISTS app_domains_live_idx ON app_domains (domain) WHERE status <> 'unverified'`;
 }

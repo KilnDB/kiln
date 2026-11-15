@@ -6,6 +6,7 @@
     import { confirmDialog } from "#lib/confirm.svelte.js";
     import { api, errMsg, type App } from "#lib/api.js";
     import MetricsPanel from "#lib/components/dashboard/panels/MetricsPanel.svelte";
+    import DomainsPanel from "#lib/components/dashboard/apps/DomainsPanel.svelte";
 
     const id = page.params.id ?? "";
 
@@ -215,6 +216,7 @@
     </section>
 
     <MetricsPanel kind="app" id={app.id} />
+    <DomainsPanel appId={app.id} />
 
     {#if app.config}
         <section class="panel">

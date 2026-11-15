@@ -59,6 +59,37 @@ const headerBytes = (h: Headers) => {
     return n;
 };
 
+const custom = new Map<string, { slug: string | null; until: number }>();
+
+async function slugFor(host: string): Promise<string> {
+    const suffix = `.${env.APPS_DOMAIN}`;
+    if (host.endsWith(suffix)) return host.slice(0, -suffix.length);
+    if (!host) return "";
+
+    const hit = custom.get(host);
+    if (hit && hit.until > Date.now()) return hit.slug ?? "";
+
+    try {
+        const res = await fetch(`${env.API_URL}/internal/domains/resolve?host=${encodeURIComponent(host)}`, {
+            headers: { Authorization: `Bearer ${env.RUNNER_API_KEY}` },
+            signal: AbortSignal.timeout(3000),
+        });
+
+        if (custom.size > 5000) custom.clear();
+
+        if (res.ok) {
+            const { slug } = (await res.json()) as { slug: string };
+            custom.set(host, { slug, until: Date.now() + 60_000 });
+            return slug;
+        }
+        if (res.status === 404) {
+            custom.set(host, { slug: null, until: Date.now() + 30_000 });
+            return "";
+        }
+    } catch {}
+    return "";
+}
+
 export function startIngress() {
     Bun.serve({
         port: env.INGRESS_PORT,
@@ -67,8 +98,7 @@ export function startIngress() {
         async fetch(req, server) {
             const started = performance.now();
             const host = (req.headers.get("host") ?? "").split(":")[0]!.toLowerCase();
-            const suffix = `.${env.APPS_DOMAIN}`;
-            const slug = host.endsWith(suffix) ? host.slice(0, -suffix.length) : "";
+            const slug = await slugFor(host);
             const port = routes.get(slug);
             if (!port) return page(404, "No app here", "Nothing is hosted at this address.");
 

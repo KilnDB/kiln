@@ -25,6 +25,7 @@ import { internalRoutes } from "./lib/routes/internal";
 import { pruneActivity } from "./lib/services/activity";
 import { metricsRoutes } from "./lib/routes/metrics";
 import { startMetrics } from "./lib/services/metrics";
+import { domainRoutes } from "./lib/routes/domains";
 
 const routes: Record<string, Handler> = {
     "GET /health": () => Response.json({ ok: true }),
@@ -45,6 +46,7 @@ const routes: Record<string, Handler> = {
     ...activityRoutes,
     ...internalRoutes,
     ...metricsRoutes,
+    ...domainRoutes,
 };
 
 const match = createRouter(routes);
