@@ -3,10 +3,11 @@ import { resolve } from "node:path";
 import { sqliteJwtKey } from "./sqldauth";
 
 const PG_INIT = resolve(import.meta.dir, "../../docker/postgres-init.sh");
+const DOCKER_DIR = resolve(import.meta.dir, "../../docker");
 const DB_NETWORK = "kiln-dbs";
 let dbNetwork: Promise<void> | null = null;
 
-export const DB_TYPES = ["redis", "postgres", "sqlite", "mongo"] as const;
+export const DB_TYPES = ["redis", "postgres", "sqlite", "mongo", "mysql", "clickhouse"] as const;
 export type DbType = (typeof DB_TYPES)[number];
 
 export const PORT_MIN = 20000;
@@ -111,6 +112,47 @@ function spec(type: DbType, username: string, password: string) {
                 env: [`SQLD_AUTH_JWT_KEY=${sqliteJwtKey(password)}`],
                 cmd: [] as string[],
             };
+        case "mysql":
+            return {
+                image: "mysql:8.4",
+                internalPort: 3306,
+                mount: "/var/lib/mysql",
+                bind: "0.0.0.0",
+                env: [
+                    `MYSQL_ROOT_PASSWORD=${Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString("base64url")}`,
+                    "MYSQL_ROOT_HOST=localhost",
+                    "MYSQL_DATABASE=kiln",
+                    `MYSQL_USER=${username}`,
+                    `MYSQL_PASSWORD=${password}`,
+                ],
+                cmd: [
+                    "--performance-schema=OFF",
+                    "--innodb-buffer-pool-size=128M",
+                    "--max-connections=60",
+                    "--local-infile=0",
+                    "--skip-name-resolve",
+                ],
+                limits: { memory: "512m", cpus: "0.5", pids: 512 },
+            };
+        case "clickhouse":
+            return {
+                image: "clickhouse/clickhouse-server:25.8",
+                internalPort: 8123,
+                mount: "/var/lib/clickhouse",
+                bind: "0.0.0.0",
+                env: [
+                    `CLICKHOUSE_USER=${username}`,
+                    `CLICKHOUSE_PASSWORD=${password}`,
+                    "CLICKHOUSE_DB=kiln",
+                    "CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=0",
+                ],
+                mounts: [
+                    `${DOCKER_DIR}/clickhouse-config.xml:/etc/clickhouse-server/config.d/kiln.xml:ro`,
+                    `${DOCKER_DIR}/clickhouse-users.xml:/etc/clickhouse-server/users.d/kiln-limits.xml:ro`,
+                ],
+                cmd: [] as string[],
+                limits: { memory: "1g", cpus: "1", pids: 2048 },
+            };
     }
 }
 
@@ -121,9 +163,9 @@ export async function runContainer(row: DbRow) {
         "run", "-d",
         "--name", row.container,
         "--restart", "unless-stopped",
-        "--memory", "256m",
-        "--cpus", "0.5",
-        "--pids-limit", "512",
+        "--memory", s.limits?.memory ?? "256m",
+        "--cpus", s.limits?.cpus ?? "0.5",
+        "--pids-limit", String(s.limits?.pids ?? 512),
         "--security-opt", "no-new-privileges",
         "--network", DB_NETWORK,
         "--label", "kiln.db=1",
@@ -175,5 +217,9 @@ export function connectionString(row: DbRow): string {
             return `mongodb://${row.username}:${row.password}@${host}:${row.port}`;
         case "sqlite":
             return `http://${host}:${row.port}`;
+        case "mysql":
+            return `mysql://${row.username}:${row.password}@${host}:${row.port}/kiln`;
+        case "clickhouse":
+            return `http://${row.username}:${row.password}@${host}:${row.port}/?database=kiln`;
     }
 }

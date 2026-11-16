@@ -240,6 +240,11 @@
                     <Table2 size={16} /> Studio
                 </a>
             {/if}
+            {#if db.type === "clickhouse"}
+                <p class="note">
+                    ClickHouse is reached over HTTP. Most client libraries (clickhouse-js, clickhouse-connect) use this address.
+                </p>
+            {/if}
             <span class="badge {db.status}">{db.status}</span>
             {#if db.status === "running"}
                 <button class="btn ghost sm" disabled={!!busy} onclick={() => control("pause")}>

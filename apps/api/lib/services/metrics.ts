@@ -3,6 +3,7 @@ import { MongoClient } from "mongodb";
 import { sql } from "../db";
 import { env } from "../env";
 import { containerStats, cpuLimit, deltas } from "./dockerstats";
+import mysql from "mysql2/promise";
 
 const KEEP_DAYS = 7;
 
@@ -136,6 +137,8 @@ const MOUNT: Record<string, string> = {
     redis: "/data",
     mongo: "/data/db",
     sqlite: "/var/lib/sqld",
+    mysql: "/var/lib/mysql",
+    clickhouse: "/var/lib/clickhouse",
 };
 
 type Row = { id: string; type: string; container: string; username: string; password: string; port: number };
@@ -203,6 +206,31 @@ async function connectionCount(row: Row): Promise<number | null> {
             } finally {
                 await client.close();
             }
+        }
+        if (row.type === "mysql") {
+            const conn = await within(
+                mysql.createConnection({ host, port: row.port, user: row.username, password: row.password, connectTimeout: 4000 }),
+                5000,
+            );
+            try {
+                const [rows] = await within(conn.query("SHOW STATUS LIKE 'Threads_connected'"), 4000);
+                return Math.max(0, Number((rows as { Value: string }[])[0]?.Value ?? 1) - 1);
+            } finally {
+                await conn.end().catch(() => {});
+            }
+        }
+
+        if (row.type === "clickhouse") {
+            const sqlText =
+                "SELECT sum(value) FROM system.metrics WHERE metric IN ('TCPConnection','HTTPConnection','MySQLConnection','PostgreSQLConnection')";
+            const res = await within(
+                fetch(`http://${host}:${row.port}/?query=${encodeURIComponent(sqlText)}`, {
+                    headers: { "X-ClickHouse-User": row.username, "X-ClickHouse-Key": row.password },
+                }),
+                5000,
+            );
+            if (!res.ok) return null;
+            return Math.max(0, Number((await res.text()).trim()) - 1);
         }
     } catch {}
     return null;

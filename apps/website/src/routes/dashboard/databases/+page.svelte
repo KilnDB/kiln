@@ -10,6 +10,8 @@
         { value: "redis", label: "Redis" },
         { value: "mongo", label: "MongoDB" },
         { value: "sqlite", label: "SQLite" },
+        { value: "mysql", label: "MySQL" },
+        { value: "clickhouse", label: "ClickHouse" },
     ];
 
     let dbs = $state<Db[] | null>(null);
@@ -67,6 +69,11 @@
     {#if type === "sqlite"}
         <p class="note" style="margin-top: 0.75rem">
             SQLite (libSQL) is only reachable locally for now, use the query console on its page.
+        </p>
+    {/if}
+    {#if type === "mysql" || type === "clickhouse"}
+        <p class="note" style="margin-top: 0.75rem">
+            First start takes up to a minute, and this type uses more memory than the others.
         </p>
     {/if}
 </form>

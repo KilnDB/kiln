@@ -1,7 +1,7 @@
 import { goto } from "$app/navigation";
 import { API, clearUser, auth } from "./auth.svelte";
 
-export type DbType = "postgres" | "redis" | "mongo" | "sqlite";
+export type DbType = "postgres" | "redis" | "mongo" | "sqlite" | "mysql" | "clickhouse";
 
 export type Db = {
     id: string;

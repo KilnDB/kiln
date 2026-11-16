@@ -4,6 +4,7 @@ import { createClient } from "@libsql/client";
 import { env } from "../env";
 import type { DbRow } from "./databases";
 import { sqliteToken } from "./sqldauth";
+import mysql from "mysql2/promise";
 
 export class QueryError extends Error {}
 
@@ -193,11 +194,107 @@ async function queryMongo(db: DbRow, body: Body) {
     }
 }
 
+async function queryMysql(db: DbRow, body: Body) {
+    const text = str(body.sql, "sql");
+    const params = arr(body.params, "params");
+
+    const conn = await withTimeout(
+        mysql.createConnection({
+            host: HOST,
+            port: db.port,
+            user: db.username,
+            password: db.password,
+            database: "kiln",
+            connectTimeout: 5000,
+            supportBigNumbers: true,
+            bigNumberStrings: true,
+            dateStrings: true,
+        }),
+    );
+    try {
+        const [result, fields] = await withTimeout(
+            conn.query({ sql: text, values: params as any[], timeout: TIMEOUT_MS }),
+        );
+
+        if (Array.isArray(result)) {
+            const rows = result as Record<string, unknown>[];
+            return {
+                columns: (fields as { name: string }[] | undefined)?.map((f) => f.name) ?? [],
+                rows: rows.slice(0, MAX_ROWS),
+                count: rows.length,
+                truncated: rows.length > MAX_ROWS,
+            };
+        }
+
+        const info = result as { affectedRows?: number; insertId?: number | string };
+        return {
+            rows: [],
+            count: 0,
+            truncated: false,
+            affected: info.affectedRows ?? null,
+            lastInsertId: info.insertId ?? null,
+        };
+    } finally {
+        await conn.end().catch(() => {});
+    }
+}
+
+async function queryClickhouse(db: DbRow, body: Body) {
+    const text = str(body.sql, "sql");
+    if (Array.isArray(body.params)) {
+        throw new QueryError(
+            'ClickHouse takes named parameters: use {id:UInt32} in the SQL and send params as an object like { "id": 5 }',
+        );
+    }
+    const params = obj(body.params, "params");
+
+    const url = new URL(`http://${HOST}:${db.port}/`);
+    url.searchParams.set("database", "kiln");
+    url.searchParams.set("default_format", "JSON");
+    url.searchParams.set("max_result_rows", String(MAX_ROWS + 1));
+    url.searchParams.set("result_overflow_mode", "break");
+    url.searchParams.set("max_execution_time", String(TIMEOUT_MS / 1000));
+    for (const [key, value] of Object.entries(params)) {
+        if (!/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(key)) throw new QueryError(`Bad parameter name '${key}'`);
+        url.searchParams.set(`param_${key}`, typeof value === "string" ? value : JSON.stringify(value));
+    }
+
+    const res = await withTimeout(
+        fetch(url, {
+            method: "POST",
+            headers: { "X-ClickHouse-User": db.username, "X-ClickHouse-Key": db.password },
+            body: text,
+            signal: AbortSignal.timeout(TIMEOUT_MS),
+        }),
+    );
+    const out = await res.text();
+    if (!res.ok) throw new QueryError(out.trim().slice(0, 500) || `ClickHouse answered ${res.status}`);
+    if (!out.trim()) return { columns: [], rows: [], count: 0, truncated: false };
+
+    let parsed: { meta?: { name: string }[]; data?: Record<string, unknown>[]; statistics?: unknown };
+    try {
+        parsed = JSON.parse(out);
+    } catch {
+        return { result: out.slice(0, 100_000) };
+    }
+
+    const data = parsed.data ?? [];
+    return {
+        columns: parsed.meta?.map((m) => m.name) ?? [],
+        rows: data.slice(0, MAX_ROWS),
+        count: data.length,
+        truncated: data.length > MAX_ROWS,
+        statistics: parsed.statistics,
+    };
+}
+
 export async function runQuery(db: DbRow, body: Body) {
     switch (db.type) {
         case "postgres": return queryPostgres(db, body);
         case "sqlite": return querySqlite(db, body);
         case "redis": return queryRedis(db, body);
         case "mongo": return queryMongo(db, body);
+        case "mysql": return queryMysql(db, body);
+        case "clickhouse": return queryClickhouse(db, body);
     }
 }
