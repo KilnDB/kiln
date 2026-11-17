@@ -276,4 +276,33 @@ export async function migrate() {
     `;
 
     await sql`CREATE UNIQUE INDEX IF NOT EXISTS app_domains_live_idx ON app_domains (domain) WHERE status <> 'unverified'`;
+
+    await sql`
+        CREATE TABLE IF NOT EXISTS github_installations (
+            id             BIGINT NOT NULL,
+            user_id        BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            account_login  TEXT NOT NULL,
+            account_type   TEXT NOT NULL,
+            created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+            PRIMARY KEY (id, user_id)
+        )
+    `;
+
+    await sql`
+        CREATE TABLE IF NOT EXISTS github_tokens (
+            user_id     BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            token       TEXT NOT NULL,
+            expires_at  TIMESTAMPTZ NOT NULL
+        )
+    `;
+
+    await sql`
+        ALTER TABLE apps
+            ADD COLUMN IF NOT EXISTS github_installation_id BIGINT,
+            ADD COLUMN IF NOT EXISTS github_repo_id BIGINT,
+            ADD COLUMN IF NOT EXISTS repo_private BOOLEAN NOT NULL DEFAULT false,
+            ADD COLUMN IF NOT EXISTS auto_deploy BOOLEAN NOT NULL DEFAULT true
+    `;
+
+    await sql`CREATE INDEX IF NOT EXISTS apps_github_repo_idx ON apps (github_repo_id)`;
 }

@@ -41,7 +41,7 @@ function parseDeploy(body: any) {
         return "Only GitHub repos are supported";
     }
     if (ref !== null && (typeof ref !== "string" || !REF_RE.test(ref))) return "Invalid branch or tag";
-    if (token !== undefined && (typeof token !== "string" || !/^[A-Za-z0-9_]{20,255}$/.test(token))) {
+    if (token !== undefined && (typeof token !== "string" || !/^[\x21-\x7e]{20,4096}$/.test(token))) {
         return "Invalid token";
     }
 

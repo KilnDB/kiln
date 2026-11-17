@@ -56,14 +56,10 @@
         autoNote = "";
         try {
             await api(`/apps/${id}`, { method: "PATCH", json: { auto_deploy: on } });
-            if (app) {
-                app.auto_deploy = on;
-                if (on) app.hook = true;
-            }
+            if (app) app.auto_deploy = on;
             autoNote = on ? "Every push to this branch will redeploy." : "Auto-deploy is off.";
         } catch (e) {
             error = errMsg(e);
-            await refresh();
         }
     }
 
@@ -187,8 +183,11 @@
         </div>
     </div>
 
-    {#if app.error && app.status !== "building"}
-        <div class="alert">Last deploy failed: {app.error}</div>
+    {#if app.needs_github}
+        <div class="alert">
+            This app was linked before Kiln moved to a GitHub App. Open the <a href="/dashboard/apps">Apps page</a>,
+            press Connect GitHub, and include this repo, then deploy again.
+        </div>
     {/if}
 
     {#if app.github}
@@ -202,7 +201,6 @@
             <p class="note">
                 Kiln gets a push notification from GitHub, builds the new commit, and swaps it in. If you push while a
                 build is running, one more build is queued with the newest commit.
-                {#if !app.hook}Turning this on adds a webhook to the repo, which needs admin access to it.{/if}
             </p>
         </section>
     {/if}

@@ -2,22 +2,14 @@ import { sql } from "../db";
 import type { Handler, RequestContext } from "../http";
 import { NAME_RE, err } from "../services/dbops";
 import { authed } from "../services/access";
+import { logActivity } from "../services/activity";
 import { deployApp, type AppRow } from "../services/appdeploy";
-import {
-    GithubAccessError,
-    ensureHook,
-    getRepo,
-    getToken,
-    githubEnabled,
-    removeHook,
-} from "../services/github";
+import { removeDomainsOf } from "../services/domains";
+import { GithubAccessError, githubEnabled, userRepos, userToken } from "../services/github-app";
+import { checkCount } from "../services/limits";
 import { RunnerError, runner, runnerEnabled, type RunnerApp } from "../services/runner";
 import { encrypt, secretsEnabled } from "../services/secrets";
-import { checkCount } from "../services/limits";
-import { logActivity } from "../services/activity";
-import { removeDomainsOf } from "../services/domains";
 
-const MAX_APPS = 3;
 const MAX_ENV_VARS = 50;
 
 const APP_ID_RE = /^[a-f0-9]{16}$/;
@@ -36,7 +28,6 @@ const disabled = () => err("App hosting isn't set up on this server", 503);
 
 const newAppId = () => Buffer.from(crypto.getRandomValues(new Uint8Array(8))).toString("hex");
 const shortHex = () => Buffer.from(crypto.getRandomValues(new Uint8Array(2))).toString("hex");
-const fullNameOf = (app: AppRow) => app.repo_url.replace("https://github.com/", "");
 
 function parseRepo(value: unknown): string | null {
     if (typeof value !== "string") return null;
@@ -64,9 +55,22 @@ async function makeSlug(name: string): Promise<string> {
 }
 
 function runnerErr(e: unknown) {
-    if (e instanceof GithubAccessError) return err(e.message, 409);
-    if (e instanceof RunnerError) return err(e.message, e.status === 409 ? 409 : 502);
-    console.error("Runner call failed:", e);
+    if (e instanceof GithubAccessError) {
+        return err(
+            `${e.message}. On the Apps page, press Connect GitHub and make sure this repo is selected.`,
+            409,
+        );
+    }
+    if (e instanceof RunnerError) {
+        console.error(`Runner answered ${e.status}: ${e.message}`);
+        return err(e.message, e.status === 409 ? 409 : 502);
+    }
+
+    console.error("Deploy failed:", e);
+    const message = e instanceof Error ? e.message : String(e);
+    if (/github|pem|decoder|private key|secretOrPrivateKey/i.test(message)) {
+        return err("Couldn't get access to the repo from GitHub, the server's GitHub App settings need checking", 502);
+    }
     return err("The app runner is unavailable", 502);
 }
 
@@ -78,9 +82,9 @@ const view = (app: AppRow, st: RunnerApp | null, extra = false) => ({
     repo_ref: app.repo_ref,
     created_at: app.created_at,
     github: !!app.github_repo_id,
+    needs_github: !!app.github_repo_id && !app.github_installation_id,
     private: app.repo_private,
     auto_deploy: app.auto_deploy,
-    hook: !!app.github_hook_id,
     status: st?.status ?? "unknown",
     url: st?.url ?? null,
     ...(extra
@@ -91,7 +95,7 @@ const view = (app: AppRow, st: RunnerApp | null, extra = false) => ({
 type Source = {
     repoUrl: string;
     ref: string | null;
-    github?: { repoId: string; private: boolean };
+    github?: { installationId: string; repoId: string; private: boolean };
 };
 
 async function resolveSource(userId: string, body: any): Promise<Source | Response> {
@@ -108,21 +112,29 @@ async function resolveSource(userId: string, body: any): Promise<Source | Respon
     }
 
     if (!githubEnabled()) return err("GitHub isn't set up on this server", 503);
+    const installationId = String(body.github.installationId ?? "");
     const repoId = String(body.github.repoId ?? "");
-    if (!NUM_RE.test(repoId)) return err("Invalid repository", 400);
+    if (!NUM_RE.test(installationId) || !NUM_RE.test(repoId)) return err("Invalid repository", 400);
 
-    const token = await getToken(userId);
-    if (!token) return err("Connect GitHub first", 409);
+    const [link] = await sql`
+        SELECT 1 FROM github_installations WHERE id = ${installationId} AND user_id = ${userId}
+    `;
+    if (!link) return err("Connect GitHub first", 400);
+
+    const token = await userToken(userId);
+    if (!token) return err("Your GitHub connection expired, reconnect it", 409);
 
     try {
-        const repo = await getRepo(token, repoId);
+        const repo = (await userRepos(token, installationId)).find((r) => String(r.id) === repoId);
+        if (!repo) return err("You don't have access to that repository through the Kiln GitHub App", 403);
+
         return {
             repoUrl: repo.html_url,
             ref: ref ?? repo.default_branch,
-            github: { repoId, private: repo.private },
+            github: { installationId, repoId, private: repo.private },
         };
     } catch (e) {
-        if (e instanceof GithubAccessError) return err(e.message, 403);
+        if (e instanceof GithubAccessError) return err("Your GitHub connection expired, reconnect it", 409);
         console.error("GitHub repo check failed:", e);
         return err("GitHub didn't respond", 502);
     }
@@ -198,29 +210,16 @@ export const appsRoutes: Record<string, Handler> = {
         const id = newAppId();
         const slug = await makeSlug(name);
         const gh = source.github;
-        const [row] = (await sql`
-            INSERT INTO apps (id, user_id, name, slug, repo_url, repo_ref, github_repo_id, repo_private, auto_deploy)
+        const [app] = (await sql`
+            INSERT INTO apps (id, user_id, name, slug, repo_url, repo_ref,
+                              github_installation_id, github_repo_id, repo_private, auto_deploy)
             VALUES (${id}, ${user.id}, ${name}, ${slug}, ${source.repoUrl}, ${source.ref},
-                    ${gh?.repoId ?? null}, ${gh?.private ?? false}, false)
+                    ${gh?.installationId ?? null}, ${gh?.repoId ?? null}, ${gh?.private ?? false}, ${!!gh})
             RETURNING *
         `) as AppRow[];
-        const app = row!;
-
-        let warning: string | null = null;
-        if (gh) {
-            const token = await getToken(user.id);
-            const hookId = token ? await ensureHook(token, fullNameOf(app)).catch(() => null) : null;
-            if (hookId) {
-                await sql`UPDATE apps SET github_hook_id = ${hookId}, auto_deploy = true WHERE id = ${id}`;
-                app.github_hook_id = String(hookId);
-                app.auto_deploy = true;
-            } else {
-                warning = "Auto-deploy is off: Kiln couldn't add a webhook to that repo. You need admin access to it.";
-            }
-        }
 
         try {
-            await deployApp(app, { trigger: "create" });
+            await deployApp(app!, { trigger: "create" });
         } catch (e) {
             await sql`DELETE FROM apps WHERE id = ${id}`;
             return runnerErr(e);
@@ -230,10 +229,10 @@ export const appsRoutes: Record<string, Handler> = {
             userId: user.id,
             kind: "app.created",
             target: { type: "app", id, name },
-            detail: { repo: app.repo_url },
+            detail: { repo: app!.repo_url },
         });
 
-        return Response.json({ app: view(app, null), warning }, { status: 201 });
+        return Response.json({ app: view(app!, null) }, { status: 201 });
     },
 
     "GET /apps/:id": withApp(false, async (app) => {
@@ -244,16 +243,7 @@ export const appsRoutes: Record<string, Handler> = {
     "PATCH /apps/:id": withApp(true, async (app, req) => {
         const body = (await req.json().catch(() => null)) as { auto_deploy?: unknown } | null;
         if (typeof body?.auto_deploy !== "boolean") return err("Provide auto_deploy as true or false", 400);
-        if (!app.github_repo_id) return err("Auto-deploy needs a repo from your connected GitHub", 400);
-
-        if (body.auto_deploy && !app.github_hook_id) {
-            const token = await getToken(app.user_id);
-            if (!token) return err("Reconnect GitHub first", 409);
-
-            const hookId = await ensureHook(token, fullNameOf(app)).catch(() => null);
-            if (!hookId) return err("Kiln couldn't add a webhook to that repo. You need admin access to it.", 409);
-            await sql`UPDATE apps SET github_hook_id = ${hookId} WHERE id = ${app.id}`;
-        }
+        if (!app.github_repo_id) return err("Auto-deploy needs a repo linked through GitHub", 400);
 
         await sql`UPDATE apps SET auto_deploy = ${body.auto_deploy} WHERE id = ${app.id}`;
         logActivity({
@@ -284,20 +274,9 @@ export const appsRoutes: Record<string, Handler> = {
         } catch (e) {
             return runnerErr(e);
         }
-        await sql`DELETE FROM apps WHERE id = ${app.id}`;
-
-        logActivity({ userId: app.user_id, kind: "app.deleted", target: { type: "app", id: app.id, name: app.name } });
-
         await removeDomainsOf([app.id]).catch((e) => console.error("Couldn't remove the app's custom domains:", e));
-
-        if (app.github_hook_id && app.github_repo_id) {
-            const [other] = await sql`
-                SELECT 1 FROM apps WHERE github_repo_id = ${app.github_repo_id} AND auto_deploy LIMIT 1
-            `;
-            const token = await getToken(app.user_id);
-            if (!other && token) await removeHook(token, fullNameOf(app), app.github_hook_id);
-        }
-
+        await sql`DELETE FROM apps WHERE id = ${app.id}`;
+        logActivity({ userId: app.user_id, kind: "app.deleted", target: { type: "app", id: app.id, name: app.name } });
         return new Response(null, { status: 204 });
     }),
 
@@ -350,13 +329,14 @@ export const appsRoutes: Record<string, Handler> = {
             if (typeof key === "string") await sql`DELETE FROM app_env WHERE app_id = ${app.id} AND key = ${key}`;
         }
 
-        const rows = await sql`SELECT key FROM app_env WHERE app_id = ${app.id} ORDER BY key`;
         logActivity({
             userId: app.user_id,
             kind: "app.env_changed",
             target: { type: "app", id: app.id, name: app.name },
             detail: { set: Object.keys(set), removed: remove.filter((k) => typeof k === "string") },
         });
+
+        const rows = await sql`SELECT key FROM app_env WHERE app_id = ${app.id} ORDER BY key`;
         return Response.json({ env: rows.map((r: { key: string }) => r.key) });
     }),
 };

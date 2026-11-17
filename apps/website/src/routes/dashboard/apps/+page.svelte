@@ -4,7 +4,7 @@
     import { goto } from "$app/navigation";
     import { Lock, Rocket } from "lucide-svelte";
     import GithubRepoPicker from "#lib/components/dashboard/panels/GithubRepoPicker.svelte";
-    import { api, errMsg, fmtDate, type App, type GithubRepo } from "#lib/api.js";
+    import { api, errMsg, fmtDate, type App, type GithubRepo } from "#lib/api.ts";
 
     let apps = $state<App[] | null>(null);
     let error = $state("");
@@ -14,10 +14,11 @@
     let name = $state("");
     let repoUrl = $state("");
     let ref = $state("");
-    let picked = $state<GithubRepo | null>(null);
+    let picked = $state<{ installationId: string; repo: GithubRepo } | null>(null);
 
     const NOTES: Record<string, string> = {
-        connected: "GitHub connected. Pick a repo below.",
+        connected: "GitHub connected.",
+        requested: "Request sent. Once an organization owner approves it, press Connect GitHub again.",
         denied: "You didn't allow access, so nothing was connected.",
         mismatch: "That GitHub account isn't the one you're logged in with, so nothing was connected.",
         invalid: "That link expired, please try connecting again.",
@@ -37,7 +38,7 @@
     });
 
     $effect(() => {
-        if (picked && !name) name = picked.full_name.split("/")[1] ?? "";
+        if (picked && !name) name = picked.repo.full_name.split("/")[1] ?? "";
     });
 
     let ready = $derived(!!name.trim() && (source === "github" ? !!picked : !!repoUrl.trim()));
@@ -49,7 +50,14 @@
         try {
             const json =
                 source === "github" && picked
-                    ? { name, github: { repoId: picked.id, ref: ref.trim() || undefined } }
+                    ? {
+                          name,
+                          github: {
+                              installationId: picked.installationId,
+                              repoId: picked.repo.id,
+                              ref: ref.trim() || undefined,
+                          },
+                      }
                     : { name, repo: repoUrl, ref: ref.trim() || undefined };
 
             const r = await api<{ app: App }>("/apps", { method: "POST", json });
@@ -87,7 +95,7 @@
     </div>
 
     {#if source === "github"}
-        <GithubRepoPicker onpick={(r) => (picked = r)} />
+        <GithubRepoPicker onpick={(p) => (picked = p)} />
     {:else}
         <label class="field">
             <span>Public GitHub repo</span>
@@ -103,7 +111,7 @@
         </label>
         <label class="field">
             <span>Branch (optional)</span>
-            <input bind:value={ref} placeholder={picked?.default_branch ?? "main"} />
+            <input bind:value={ref} placeholder={picked?.repo.default_branch ?? "main"} />
         </label>
         <button class="btn" disabled={creating || !ready}>
             <Rocket size={16} /> {creating ? "Starting…" : "Create and deploy"}
@@ -155,6 +163,7 @@ NODE_ENV = "production"</pre>
                 </p>
                 <p class="note">
                     created {fmtDate(a.created_at)}{a.auto_deploy ? " · auto-deploys on push" : ""}
+                    {#if a.needs_github} · needs GitHub reconnected{/if}
                 </p>
             </a>
         {/each}

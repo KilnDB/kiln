@@ -1,18 +1,28 @@
 <script lang="ts">
     import { onMount } from "svelte";
-    import { Lock, Plug, RefreshCw, Search, Unplug } from "lucide-svelte";
-    import { confirmDialog } from "#lib/confirm.svelte.js";
-    import { ApiError, api, errMsg, fmtDate, type GithubRepo, type GithubStatus } from "#lib/api.js";
+    import { Lock, Plug, RefreshCw, Search } from "lucide-svelte";
+    import Select from "#lib/components/Select.svelte";
+    import { ApiError, api, errMsg, fmtDate, type GithubRepo, type GithubStatus } from "#lib/api.ts";
 
-    let { onpick }: { onpick: (repo: GithubRepo | null) => void } = $props();
+    let {
+        onpick,
+    }: { onpick: (pick: { installationId: string; repo: GithubRepo } | null) => void } = $props();
 
     let status = $state<GithubStatus | null>(null);
+    let installationId = $state("");
     let repos = $state<GithubRepo[]>([]);
     let loading = $state(false);
     let needsReconnect = $state(false);
     let error = $state("");
     let query = $state("");
-    let picked = $state<GithubRepo | null>(null);
+    let picked = $state<number | null>(null);
+
+    let options = $derived(
+        (status?.installations ?? []).map((i) => ({
+            value: i.id,
+            label: `${i.account}${i.type === "Organization" ? " (org)" : ""}`,
+        })),
+    );
 
     let shown = $derived(
         repos.filter((r) => !query.trim() || r.full_name.toLowerCase().includes(query.trim().toLowerCase())),
@@ -21,18 +31,21 @@
     onMount(async () => {
         try {
             status = await api<GithubStatus>("/github");
-            if (status.enabled && status.connected) await load();
+            if (status.installations?.length) installationId = status.installations[0]!.id;
         } catch (e) {
             error = errMsg(e);
         }
     });
 
-    async function load() {
+    async function load(id: string) {
         loading = true;
         error = "";
         needsReconnect = false;
+        repos = [];
+        picked = null;
+        onpick(null);
         try {
-            repos = (await api<{ repos: GithubRepo[] }>("/github/repos")).repos;
+            repos = (await api<{ repos: GithubRepo[] }>(`/github/repos?installation=${id}`)).repos;
         } catch (e) {
             if (e instanceof ApiError && e.status === 409) needsReconnect = true;
             else error = errMsg(e);
@@ -41,30 +54,13 @@
         }
     }
 
+    $effect(() => {
+        if (installationId) load(installationId);
+    });
+
     function choose(repo: GithubRepo) {
-        picked = repo;
-        onpick(repo);
-    }
-
-    async function disconnect() {
-        const ok = await confirmDialog({
-            title: "Disconnect GitHub?",
-            message:
-                "Kiln stops being able to read your repos, the token is revoked on GitHub, and auto-deploy turns off for your apps. Running apps keep running.",
-            confirmLabel: "Disconnect",
-            danger: true,
-        });
-        if (!ok) return;
-
-        try {
-            await api("/github", { method: "DELETE" });
-            status = { ...status!, connected: false };
-            repos = [];
-            picked = null;
-            onpick(null);
-        } catch (e) {
-            error = errMsg(e);
-        }
+        picked = repo.id;
+        onpick({ installationId, repo });
     }
 </script>
 
@@ -72,36 +68,40 @@
     {#if error}<div class="alert">{error}</div>{:else}<p class="note">Loading…</p>{/if}
 {:else if !status.enabled}
     <p class="note">GitHub isn't set up on this server.</p>
-{:else if !status.connected}
+{:else if !status.installations?.length}
     <p class="note">
-        Connect your GitHub account so Kiln can list your repos, including private ones, clone the one you pick as you,
-        and redeploy it when you push. GitHub will ask you to allow access to your repositories. You can disconnect at
-        any time.
+        Install the Kiln GitHub App on your account or organization, and choose which repos it can see. Private repos
+        work, and Kiln only gets read access to the ones you pick.
     </p>
-    <a class="btn" href={status.connectUrl}><Plug size={16} /> Connect GitHub</a>
+    <a class="btn" href={status.installUrl}><Plug size={16} /> Connect GitHub</a>
 {:else}
     {#if error}<div class="alert">{error}</div>{/if}
 
     {#if needsReconnect}
         <div class="alert">
-            Your GitHub connection needs refreshing. <a href={status.connectUrl}>Reconnect</a> (one click).
+            Your GitHub connection expired. <a href={status.connectUrl}>Reconnect</a> (it takes one click).
         </div>
     {/if}
 
-    <label class="search">
-        <Search size={15} />
-        <input placeholder="Search your repos" bind:value={query} />
-    </label>
+    <div class="row top">
+        {#if options.length > 1}
+            <Select {options} bind:value={installationId} label="GitHub account" />
+        {/if}
+        <label class="search">
+            <Search size={15} />
+            <input placeholder="Search repos" bind:value={query} />
+        </label>
+    </div>
 
     <div class="list">
         {#if loading}
             <p class="note pad">Loading repos…</p>
         {:else if shown.length === 0 && !needsReconnect}
-            <p class="note pad">No repos found.</p>
+            <p class="note pad">No repos found. Add some in GitHub with "Change repos" below.</p>
         {/if}
 
         {#each shown as r (r.id)}
-            <button type="button" class="repo" class:on={picked?.id === r.id} onclick={() => choose(r)}>
+            <button type="button" class="repo" class:on={picked === r.id} onclick={() => choose(r)}>
                 <span class="name">
                     {#if r.private}<Lock size={13} />{/if}
                     {r.full_name}
@@ -111,27 +111,21 @@
         {/each}
     </div>
 
-    {#if picked && !picked.admin}
-        <p class="note">
-            You're not an admin of this repo, so Kiln can't add the push webhook. It will deploy, but not automatically
-            on push.
-        </p>
-    {/if}
-
     <p class="note links">
-        <a href={status.manageUrl} target="_blank" rel="noreferrer">Organization repos missing? Approve Kiln on GitHub</a>
+        <a href={status.installUrl}>Change repos or add an account</a>
         ·
         <a href={status.connectUrl}><RefreshCw size={12} /> Reconnect</a>
-        ·
-        <button type="button" class="linklike" onclick={disconnect}><Unplug size={12} /> Disconnect</button>
     </p>
 {/if}
 
 <style>
+    .top {
+        margin-bottom: 0.75rem;
+    }
+
     .search {
         position: relative;
-        display: block;
-        margin-bottom: 0.75rem;
+        flex: 1 1 220px;
     }
 
     .search :global(svg) {
@@ -207,16 +201,7 @@
         margin: 0.75rem 0 0;
     }
 
-    .links a,
-    .linklike {
+    .links a {
         color: var(--accent);
-    }
-
-    .linklike {
-        padding: 0;
-        background: none;
-        border: 0;
-        font: inherit;
-        cursor: pointer;
     }
 </style>

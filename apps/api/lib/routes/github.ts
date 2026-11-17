@@ -8,16 +8,17 @@ import { err } from "../services/dbops";
 import {
     GithubAccessError,
     apiOrigin,
-    deleteLink,
-    exchangeRepoCode,
-    getToken,
+    callbackUrl,
+    exchangeCode,
     githubEnabled,
-    githubUserId,
-    listRepos,
-    repoCallbackUrl,
-    saveLink,
+    saveUserToken,
+    userInstallations,
+    userLogin,
+    userRepos,
+    userToken,
     verifySignature,
-} from "../services/github";
+    type InstallationInfo,
+} from "../services/github-app";
 
 const STATE_COOKIE = "gh_state";
 const stateCookie = (value: string, maxAge = 600) =>
@@ -26,6 +27,7 @@ const stateCookie = (value: string, maxAge = 600) =>
 const back = (status: string) =>
     redirect(`${env.FRONTEND_URL}/dashboard/apps?github=${status}`, [stateCookie("", 0)]);
 
+const ID_RE = /^\d{1,18}$/;
 const REPO_URL_RE = /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
 async function handlePush(payload: any) {
@@ -53,10 +55,30 @@ async function handlePush(payload: any) {
     await Promise.allSettled(
         apps.map((app) =>
             deployApp(app, { queue: true }).catch((e) => {
-                console.error(`Auto-deploy failed for app ${app.id}:`, e instanceof Error ? e.message : e);
+                console.error(`Auto-deploy failed for app ${app.id}:`, e);
             }),
         ),
     );
+}
+
+async function linkExistingApps(userId: string, token: string, installs: InstallationInfo[]) {
+    const waiting = (await sql`
+        SELECT DISTINCT github_repo_id::text AS id FROM apps
+        WHERE user_id = ${userId} AND github_repo_id IS NOT NULL AND github_installation_id IS NULL
+    `) as { id: string }[];
+    if (waiting.length === 0) return;
+
+    const want = new Set(waiting.map((w) => w.id));
+    for (const inst of installs) {
+        const repos = await userRepos(token, String(inst.id)).catch(() => []);
+        for (const repo of repos) {
+            if (!want.has(String(repo.id))) continue;
+            await sql`
+                UPDATE apps SET github_installation_id = ${inst.id}
+                WHERE user_id = ${userId} AND github_repo_id = ${repo.id} AND github_installation_id IS NULL
+            `;
+        }
+    }
 }
 
 export const githubRoutes: Record<string, Handler> = {
@@ -65,12 +87,25 @@ export const githubRoutes: Record<string, Handler> = {
         if (user instanceof Response) return user;
         if (!githubEnabled()) return Response.json({ enabled: false });
 
+        const installations = await sql`
+            SELECT id::text AS id, account_login AS account, account_type AS type
+            FROM github_installations WHERE user_id = ${user.id} ORDER BY account_login
+        `;
         return Response.json({
             enabled: true,
-            connected: !!(await getToken(user.id)),
+            installUrl: `${apiOrigin()}/github/install`,
             connectUrl: `${apiOrigin()}/github/connect`,
-            manageUrl: `https://github.com/settings/connections/applications/${env.GITHUB_CLIENT_ID}`,
+            appUrl: `https://github.com/apps/${env.GITHUB_APP_SLUG}`,
+            connected: !!(await userToken(user.id)),
+            installations,
         });
+    },
+
+    "GET /github/install": async (req) => {
+        if (!githubEnabled()) return back("disabled");
+        const user = await getSessionUser(req);
+        if (!user) return back("login");
+        return redirect(`https://github.com/apps/${env.GITHUB_APP_SLUG}/installations/new`);
     },
 
     "GET /github/connect": async (req) => {
@@ -80,36 +115,53 @@ export const githubRoutes: Record<string, Handler> = {
 
         const state = randomToken();
         const params = new URLSearchParams({
-            client_id: env.GITHUB_CLIENT_ID,
-            redirect_uri: repoCallbackUrl(),
-            scope: "repo",
+            client_id: env.GITHUB_APP_CLIENT_ID,
+            redirect_uri: callbackUrl(),
             state,
         });
         return redirect(`https://github.com/login/oauth/authorize?${params}`, [stateCookie(state)]);
     },
 
-    "GET /auth/github/callback/repos": async (req, url) => {
+    "GET /github/callback": async (req, url) => {
         if (!githubEnabled()) return back("disabled");
 
         const user = await getSessionUser(req);
         if (!user || user.role === "banned") return back("login");
         if (url.searchParams.get("error")) return back("denied");
+        if (url.searchParams.get("setup_action") === "request") return back("requested");
 
         const state = url.searchParams.get("state");
-        if (!state || state !== getCookie(req, STATE_COOKIE)) return back("invalid");
+        if (state !== null && state !== getCookie(req, STATE_COOKIE)) return back("invalid");
+
         const code = url.searchParams.get("code");
         if (!code) return back("invalid");
 
         try {
-            const { token, scopes } = await exchangeRepoCode(code);
+            const { token, expiresIn } = await exchangeCode(code);
 
-            if (String(await githubUserId(token)) !== String(user.github_id)) return back("mismatch");
-            if (!scopes.includes("repo")) return back("denied");
+            const me = await userLogin(token);
+            if (String(me.id) !== String(user.github_id)) return back("mismatch");
 
-            await saveLink(user.id, token, scopes);
+            const installs = await userInstallations(token);
+            await sql`DELETE FROM github_installations WHERE user_id = ${user.id}`;
+            for (const i of installs) {
+                if (!i.account) continue;
+                await sql`
+                    INSERT INTO github_installations (id, user_id, account_login, account_type)
+                    VALUES (${i.id}, ${user.id}, ${i.account.login}, ${i.account.type})
+                    ON CONFLICT (id, user_id) DO UPDATE SET
+                        account_login = EXCLUDED.account_login,
+                        account_type = EXCLUDED.account_type
+                `;
+            }
+
+            await saveUserToken(user.id, token, expiresIn);
+            await linkExistingApps(user.id, token, installs).catch((e) =>
+                console.error("Linking existing apps failed:", e),
+            );
             return back("connected");
         } catch (e) {
-            console.error("GitHub connect failed:", e);
+            console.error("GitHub callback failed:", e);
             return back("error");
         }
     },
@@ -119,14 +171,22 @@ export const githubRoutes: Record<string, Handler> = {
         const user = await authed(req, false);
         if (user instanceof Response) return user;
 
-        const token = await getToken(user.id);
-        if (!token) return err("Connect GitHub first", 409);
+        const installationId = url.searchParams.get("installation") ?? "";
+        if (!ID_RE.test(installationId)) return err("Invalid installation", 400);
+        const [link] = await sql`
+            SELECT 1 FROM github_installations WHERE id = ${installationId} AND user_id = ${user.id}
+        `;
+        if (!link) return err("Not found", 404);
+
+        const token = await userToken(user.id);
+        if (!token) return err("Reconnect GitHub", 409);
 
         try {
             const q = (url.searchParams.get("q") ?? "").trim().toLowerCase();
-            const repos = (await listRepos(token))
+            const repos = (await userRepos(token, installationId))
                 .filter((r) => !q || r.full_name.toLowerCase().includes(q))
-                .slice(0, 300)
+                .sort((a, b) => (b.pushed_at ?? "").localeCompare(a.pushed_at ?? ""))
+                .slice(0, 200)
                 .map((r) => ({
                     id: r.id,
                     full_name: r.full_name,
@@ -134,22 +194,22 @@ export const githubRoutes: Record<string, Handler> = {
                     private: r.private,
                     default_branch: r.default_branch,
                     pushed_at: r.pushed_at,
-                    admin: !!r.permissions?.admin,
                 }));
             return Response.json({ repos });
         } catch (e) {
-            if (e instanceof GithubAccessError) return err(e.message, 409);
+            if (e instanceof GithubAccessError) return err("Reconnect GitHub", 409);
             console.error("Listing repos failed:", e);
             return err("GitHub didn't respond", 502);
         }
     },
 
-    "DELETE /github": async (req) => {
+    "DELETE /github/installations/:id": async (req, _url, ctx) => {
         const user = await authed(req, true);
         if (user instanceof Response) return user;
 
-        await deleteLink(user.id);
-        await sql`UPDATE apps SET auto_deploy = false WHERE user_id = ${user.id}`;
+        const id = ctx.params.id ?? "";
+        if (!ID_RE.test(id)) return err("Not found", 404);
+        await sql`DELETE FROM github_installations WHERE id = ${id} AND user_id = ${user.id}`;
         return new Response(null, { status: 204 });
     },
 
@@ -168,8 +228,12 @@ export const githubRoutes: Record<string, Handler> = {
             return err("Bad payload", 400);
         }
 
+        const event = req.headers.get("x-github-event");
         try {
-            if (req.headers.get("x-github-event") === "push") await handlePush(payload);
+            if (event === "push") await handlePush(payload);
+            else if (event === "installation" && payload.action === "deleted" && payload.installation?.id) {
+                await sql`DELETE FROM github_installations WHERE id = ${payload.installation.id}`;
+            }
         } catch (e) {
             console.error("GitHub webhook failed:", e);
         }

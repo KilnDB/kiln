@@ -1,6 +1,6 @@
 import { sql } from "../db";
 import { logActivity } from "./activity";
-import { GithubAccessError, getRepo, getToken } from "./github";
+import { GithubAccessError, installationToken } from "./github-app";
 import { runner } from "./runner";
 import { decrypt } from "./secrets";
 
@@ -12,8 +12,8 @@ export type AppRow = {
     repo_url: string;
     repo_ref: string | null;
     created_at: Date;
+    github_installation_id: string | null;
     github_repo_id: string | null;
-    github_hook_id: string | null;
     repo_private: boolean;
     auto_deploy: boolean;
 };
@@ -27,10 +27,10 @@ export async function deployApp(app: AppRow, opts: { queue?: boolean; trigger?: 
 
     let token: string | undefined;
     if (app.github_repo_id) {
-        const t = await getToken(app.user_id);
-        if (!t) throw new GithubAccessError("Your GitHub connection is missing. Reconnect GitHub, then deploy again.");
-        await getRepo(t, app.github_repo_id);
-        token = t;
+        if (!app.github_installation_id) {
+            throw new GithubAccessError("This app was linked before Kiln moved to a GitHub App");
+        }
+        token = await installationToken(app.github_installation_id, app.github_repo_id);
     }
 
     const result = await runner.deploy(app.id, {

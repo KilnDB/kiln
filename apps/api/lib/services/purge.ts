@@ -1,6 +1,5 @@
 import { sql } from "../db";
 import { removeContainer } from "./databases";
-import { deleteLink, getToken, removeHook } from "./github";
 import { deleteFromProcessor } from "./processor";
 import { runner } from "./runner";
 import { removeDomainsOf } from "../services/domains";
@@ -27,18 +26,9 @@ export async function purgeUser(userId: string, force = false): Promise<PurgeRes
     `) as { name: string; container: string; volume: string }[];
     for (const d of dbs) await attempt(`database ${d.name}`, () => removeContainer(d.container, d.volume));
 
-    const apps = (await sql`
-        SELECT id, name, repo_url, github_hook_id FROM apps WHERE user_id = ${userId}
-    `) as { id: string; name: string; repo_url: string; github_hook_id: string | null }[];
-    const token = await getToken(userId).catch(() => null);
+    const apps = (await sql`SELECT id, name FROM apps WHERE user_id = ${userId}`) as { id: string; name: string }[];
+    for (const a of apps) await attempt(`app ${a.name}`, () => runner.remove(a.id));
     await removeDomainsOf(apps.map((a) => a.id)).catch(() => {});
-    for (const a of apps) {
-        await attempt(`app ${a.name}`, () => runner.remove(a.id));
-        if (token && a.github_hook_id) {
-            await removeHook(token, a.repo_url.replace("https://github.com/", ""), a.github_hook_id);
-        }
-    }
-    await deleteLink(userId).catch(() => {}); /* forgets and revokes the GitHub token */
 
     const files = (await sql`SELECT id FROM images WHERE user_id = ${userId}`) as { id: string }[];
     for (const f of files) await attempt(`file ${f.id.slice(0, 8)}`, () => deleteFromProcessor(f.id));

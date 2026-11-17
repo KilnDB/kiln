@@ -74,7 +74,7 @@ export type App = {
     private?: boolean;
     auto_deploy?: boolean;
     commit?: { sha: string; subject: string } | null;
-    hook?: boolean;
+    needs_github?: boolean;
 };
 
 export type UsageInfo = {
@@ -95,11 +95,15 @@ export class ApiError extends Error {
     }
 }
 
+export type GithubInstall = { id: string; account: string; type: string };
+
 export type GithubStatus = {
     enabled: boolean;
-    connected?: boolean;
+    installUrl?: string;
     connectUrl?: string;
-    manageUrl?: string;
+    appUrl?: string;
+    connected?: boolean;
+    installations?: GithubInstall[];
 };
 
 export type GithubRepo = {
@@ -109,7 +113,6 @@ export type GithubRepo = {
     private: boolean;
     default_branch: string;
     pushed_at: string | null;
-    admin: boolean;
 };
 
 export type MetricsData = {
