@@ -25,7 +25,7 @@ const stateCookie = (value: string, maxAge = 600) =>
     serializeCookie(STATE_COOKIE, value, { maxAge, secure: env.isProd });
 
 const back = (status: string) =>
-    redirect(`${env.FRONTEND_URL}/dashboard/apps?github=${status}`, [stateCookie("", 0)]);
+    redirect(`${env.FRONTEND_URL}/dashboard/apps/new?github=${status}`, [stateCookie("", 0)]);
 
 const ID_RE = /^\d{1,18}$/;
 const REPO_URL_RE = /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;

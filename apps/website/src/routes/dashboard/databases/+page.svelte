@@ -1,24 +1,10 @@
 <script lang="ts">
     import { onMount } from "svelte";
-    import { goto } from "$app/navigation";
     import { Plus } from "lucide-svelte";
-    import Select from "#lib/components/Select.svelte";
-    import { api, errMsg, fmtDate, type Db, type DbType } from "#lib/api.js";
-
-    const TYPES: { value: DbType; label: string }[] = [
-        { value: "postgres", label: "PostgreSQL" },
-        { value: "redis", label: "Redis" },
-        { value: "mongo", label: "MongoDB" },
-        { value: "sqlite", label: "SQLite" },
-        { value: "mysql", label: "MySQL" },
-        { value: "clickhouse", label: "ClickHouse" },
-    ];
+    import { api, errMsg, fmtDate, type Db } from "#lib/api.ts";
 
     let dbs = $state<Db[] | null>(null);
     let error = $state("");
-    let name = $state("");
-    let type = $state<DbType>("postgres");
-    let creating = $state(false);
 
     onMount(async () => {
         try {
@@ -28,60 +14,26 @@
             dbs = [];
         }
     });
-
-    async function create(e: SubmitEvent) {
-        e.preventDefault();
-        creating = true;
-        error = "";
-        try {
-            const { database } = await api<{ database: Db }>("/db/create", {
-                method: "POST",
-                json: { name, type },
-            });
-            await goto(`/dashboard/databases/${database.id}`);
-        } catch (err) {
-            error = errMsg(err);
-        } finally {
-            creating = false;
-        }
-    }
 </script>
 
-<div class="page-head">
+<div class="page-head head">
     <div>
         <h1>Databases</h1>
         <p class="sub">Each one runs in its own container.</p>
     </div>
+    <a class="btn" href="/dashboard/databases/new"><Plus size={18} /> Create Database</a>
 </div>
 
 {#if error}<div class="alert">{error}</div>{/if}
 
-<form class="panel create" onsubmit={create}>
-    <h2>New database</h2>
-    <div class="row">
-        <input placeholder="my-app-db" bind:value={name} maxlength="40" required />
-        <Select options={TYPES} bind:value={type} label="Database type" />
-        <button class="btn" disabled={creating || !name.trim()}>
-            <Plus size={18} />
-            {creating ? "Starting…" : "Create"}
-        </button>
-    </div>
-    {#if type === "sqlite"}
-        <p class="note" style="margin-top: 0.75rem">
-            SQLite (libSQL) is only reachable locally for now, use the query console on its page.
-        </p>
-    {/if}
-    {#if type === "mysql" || type === "clickhouse"}
-        <p class="note" style="margin-top: 0.75rem">
-            First start takes up to a minute, and this type uses more memory than the others.
-        </p>
-    {/if}
-</form>
-
 {#if dbs === null}
     <p class="empty">Loading…</p>
 {:else if dbs.length === 0}
-    <p class="empty">No databases yet. Create your first one above.</p>
+    <div class="panel first">
+        <h2>No databases yet</h2>
+        <p class="note">Pick a type, give it a name, and it's running in a few seconds.</p>
+        <a class="btn" href="/dashboard/databases/new"><Plus size={18} /> Create your first database</a>
+    </div>
 {:else}
     <div class="grid-cards">
         {#each dbs as d (d.id)}
@@ -101,9 +53,23 @@
 {/if}
 
 <style>
-    .create input {
-        flex: 1 1 200px;
-        width: auto;
+    .head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+
+    .first {
+        display: grid;
+        justify-items: start;
+        gap: 0.75rem;
+    }
+
+    .first h2,
+    .first p {
+        margin: 0;
     }
 
     .db {
@@ -115,7 +81,7 @@
 
     .db:hover {
         border-color: var(--accent);
-        /* transform: translateY(-3px); */
+        transform: translateY(-3px);
     }
 
     .top {
