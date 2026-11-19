@@ -15,6 +15,7 @@
     import CodePreview from "#lib/components/homepage/CodePreview.svelte";
     import SketchArrow from "#lib/components/homepage/SketchArrow.svelte";
     import MetricsComparison from "#lib/components/homepage/MetricsComparison.svelte";
+    import UserMenu from "#lib/components/homepage/UserMenu.svelte";
 
     onMount(async () => {
         await loadUser();
@@ -37,11 +38,13 @@
         {#each content.nav as link}
             <a href={link.href}>{link.label}</a>
         {/each}
-        {#if auth.user}
-            <a href="/dashboard">Dashboard</a>
-        {/if}
     </nav>
-    <AuthButton />
+    {#if auth.loading}
+    {:else if auth.user}
+        <UserMenu />
+    {:else}
+        <AuthButton />
+    {/if}
 </header>
 
 <main>
