@@ -1,13 +1,18 @@
 {
   "name": "kiln",
   "private": true,
-  "workspaces": ["apps/*"],
+  "workspaces": [
+    "apps/*"
+  ],
   "scripts": {
     "all": "bun run --parallel --filter './apps/{website,api,cdn,image-processor,runner}' dev",
-    "dev": "bun run all"
+    "dev": "bun run all",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
     "@types/bun": "^1.4.4",
-    "@types/node": "^26.6.6"
+    "@types/node": "^26.6.6",
+    "prettier": "^3.10.1"
   }
 }

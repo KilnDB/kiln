@@ -4,7 +4,7 @@ import { env } from "./env";
 export const sql = new SQL(env.DATABASE_URL);
 
 export async function migrate() {
-    await sql`
+  await sql`
         CREATE TABLE IF NOT EXISTS users (
             id          BIGSERIAL PRIMARY KEY,
             github_id   BIGINT UNIQUE NOT NULL,
@@ -17,7 +17,7 @@ export async function migrate() {
         )
     `;
 
-    await sql`
+  await sql`
         CREATE TABLE IF NOT EXISTS sessions (
             id          TEXT PRIMARY KEY,
             user_id     BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -26,9 +26,9 @@ export async function migrate() {
         )
     `;
 
-    await sql`CREATE INDEX IF NOT EXISTS sessions_user_id_idx ON sessions (user_id)`;
+  await sql`CREATE INDEX IF NOT EXISTS sessions_user_id_idx ON sessions (user_id)`;
 
-    await sql`
+  await sql`
         CREATE TABLE IF NOT EXISTS auth_events (
             id          BIGSERIAL PRIMARY KEY,
             user_id     BIGINT REFERENCES users(id) ON DELETE SET NULL,
@@ -39,9 +39,9 @@ export async function migrate() {
         )
     `;
 
-    await sql`CREATE INDEX IF NOT EXISTS auth_events_user_id_idx ON auth_events (user_id, created_at DESC)`;
+  await sql`CREATE INDEX IF NOT EXISTS auth_events_user_id_idx ON auth_events (user_id, created_at DESC)`;
 
-    await sql`
+  await sql`
         CREATE TABLE IF NOT EXISTS images (
             id          TEXT PRIMARY KEY,
             user_id     BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -50,9 +50,9 @@ export async function migrate() {
         )
     `;
 
-    await sql`CREATE INDEX IF NOT EXISTS images_user_id_idx ON images (user_id, created_at DESC)`;
+  await sql`CREATE INDEX IF NOT EXISTS images_user_id_idx ON images (user_id, created_at DESC)`;
 
-    await sql`
+  await sql`
         CREATE TABLE IF NOT EXISTS databases (
             id          TEXT PRIMARY KEY,
             user_id     BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -67,8 +67,8 @@ export async function migrate() {
             created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
             UNIQUE (user_id, name)
         )
-    `
-    await sql`
+    `;
+  await sql`
         CREATE TABLE IF NOT EXISTS api_keys (
             user_id       BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
             key_hash      TEXT UNIQUE NOT NULL,
@@ -76,10 +76,10 @@ export async function migrate() {
             created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
             last_used_at  TIMESTAMPTZ
         )
-    `
-    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT`;
+    `;
+  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT`;
 
-    await sql`
+  await sql`
         CREATE TABLE IF NOT EXISTS database_members (
             db_id       TEXT NOT NULL REFERENCES databases(id) ON UPDATE CASCADE ON DELETE CASCADE,
             user_id     BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -89,7 +89,7 @@ export async function migrate() {
         )
     `;
 
-    await sql`
+  await sql`
         CREATE TABLE IF NOT EXISTS database_invites (
             id          TEXT PRIMARY KEY,
             token_hash  TEXT UNIQUE NOT NULL,
@@ -100,16 +100,16 @@ export async function migrate() {
         )
     `;
 
-    await sql`CREATE INDEX IF NOT EXISTS database_invites_db_idx ON database_invites (db_id)`;
-    await sql`ALTER TABLE databases ADD COLUMN IF NOT EXISTS webhook_url TEXT`;
+  await sql`CREATE INDEX IF NOT EXISTS database_invites_db_idx ON database_invites (db_id)`;
+  await sql`ALTER TABLE databases ADD COLUMN IF NOT EXISTS webhook_url TEXT`;
 
-    await sql`
+  await sql`
         ALTER TABLE images
             ADD COLUMN IF NOT EXISTS name TEXT,
             ADD COLUMN IF NOT EXISTS mime TEXT,
             ADD COLUMN IF NOT EXISTS kind TEXT
     `;
-    await sql`
+  await sql`
         CREATE TABLE IF NOT EXISTS apps (
             id          TEXT PRIMARY KEY,
             user_id     BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -122,7 +122,7 @@ export async function migrate() {
         )
     `;
 
-    await sql`
+  await sql`
         CREATE TABLE IF NOT EXISTS app_env (
             app_id  TEXT NOT NULL REFERENCES apps(id) ON DELETE CASCADE,
             key     TEXT NOT NULL,
@@ -131,7 +131,7 @@ export async function migrate() {
         )
     `;
 
-    await sql`
+  await sql`
         CREATE TABLE IF NOT EXISTS github_links (
             user_id     BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
             token       TEXT NOT NULL,
@@ -140,7 +140,7 @@ export async function migrate() {
         )
     `;
 
-    await sql`
+  await sql`
         ALTER TABLE apps
             ADD COLUMN IF NOT EXISTS github_repo_id BIGINT,
             ADD COLUMN IF NOT EXISTS github_hook_id BIGINT,
@@ -148,11 +148,11 @@ export async function migrate() {
             ADD COLUMN IF NOT EXISTS auto_deploy BOOLEAN NOT NULL DEFAULT false
     `;
 
-    await sql`CREATE INDEX IF NOT EXISTS apps_github_repo_idx ON apps (github_repo_id)`;
+  await sql`CREATE INDEX IF NOT EXISTS apps_github_repo_idx ON apps (github_repo_id)`;
 
-    await sql`ALTER TABLE databases ADD COLUMN IF NOT EXISTS allowed_origins JSONB NOT NULL DEFAULT '[]'::jsonb`;
+  await sql`ALTER TABLE databases ADD COLUMN IF NOT EXISTS allowed_origins JSONB NOT NULL DEFAULT '[]'::jsonb`;
 
-    await sql`
+  await sql`
         CREATE TABLE IF NOT EXISTS role_limits (
             role           TEXT PRIMARY KEY,
             max_databases  INT,
@@ -161,7 +161,7 @@ export async function migrate() {
         )
     `;
 
-    await sql`
+  await sql`
         INSERT INTO role_limits (role, max_databases, max_apps, max_cdn_bytes) VALUES
             ('default', 5, 3, 1073741824),
             ('beta', 10, 10, 10737418240),
@@ -169,22 +169,22 @@ export async function migrate() {
         ON CONFLICT (role) DO NOTHING
     `;
 
-    await sql`
+  await sql`
         ALTER TABLE users
             ADD COLUMN IF NOT EXISTS max_databases INT,
             ADD COLUMN IF NOT EXISTS max_apps INT,
             ADD COLUMN IF NOT EXISTS max_cdn_bytes BIGINT
     `;
 
-    await sql`ALTER TABLE images ADD COLUMN IF NOT EXISTS bytes BIGINT NOT NULL DEFAULT 0`;
+  await sql`ALTER TABLE images ADD COLUMN IF NOT EXISTS bytes BIGINT NOT NULL DEFAULT 0`;
 
-    await sql`
+  await sql`
         UPDATE images
         SET bytes = COALESCE((SELECT SUM((v.value->>'bytes')::bigint) FROM jsonb_each(variants) v), 0)
         WHERE bytes = 0
     `;
 
-    await sql`
+  await sql`
         CREATE TABLE IF NOT EXISTS beta_invites (
             id          TEXT PRIMARY KEY,
             token_hash  TEXT UNIQUE NOT NULL,
@@ -198,9 +198,9 @@ export async function migrate() {
         )
     `;
 
-    await sql`CREATE INDEX IF NOT EXISTS beta_invites_email_idx ON beta_invites (email)`;
+  await sql`CREATE INDEX IF NOT EXISTS beta_invites_email_idx ON beta_invites (email)`;
 
-    await sql`
+  await sql`
         CREATE TABLE IF NOT EXISTS database_keys (
             id            TEXT PRIMARY KEY,
             db_id         TEXT NOT NULL REFERENCES databases(id) ON DELETE CASCADE ON UPDATE CASCADE,
@@ -213,15 +213,15 @@ export async function migrate() {
         )
     `;
 
-    await sql`CREATE INDEX IF NOT EXISTS database_keys_db_idx ON database_keys (db_id)`;
+  await sql`CREATE INDEX IF NOT EXISTS database_keys_db_idx ON database_keys (db_id)`;
 
-    await sql`
+  await sql`
         ALTER TABLE users
             ADD COLUMN IF NOT EXISTS tos_accepted_at TIMESTAMPTZ,
             ADD COLUMN IF NOT EXISTS tos_version TEXT
     `;
 
-    await sql`
+  await sql`
         CREATE TABLE IF NOT EXISTS activity_log (
             id           BIGSERIAL PRIMARY KEY,
             user_id      BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -236,14 +236,14 @@ export async function migrate() {
             created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
         )
     `;
-    await sql`CREATE INDEX IF NOT EXISTS activity_user_time_idx ON activity_log (user_id, id DESC)`;
+  await sql`CREATE INDEX IF NOT EXISTS activity_user_time_idx ON activity_log (user_id, id DESC)`;
 
-    await sql`
+  await sql`
         CREATE INDEX IF NOT EXISTS activity_unread_idx ON activity_log (user_id, id DESC)
         WHERE notify AND read_at IS NULL
     `;
 
-    await sql`
+  await sql`
         CREATE TABLE IF NOT EXISTS app_metrics (
             app_id  TEXT NOT NULL REFERENCES apps(id) ON DELETE CASCADE,
             ts      TIMESTAMPTZ NOT NULL,
@@ -251,7 +251,7 @@ export async function migrate() {
             PRIMARY KEY (app_id, ts)
         )
     `;
-    await sql`
+  await sql`
         CREATE TABLE IF NOT EXISTS db_metrics (
             db_id   TEXT NOT NULL REFERENCES databases(id) ON DELETE CASCADE ON UPDATE CASCADE,
             ts      TIMESTAMPTZ NOT NULL,
@@ -260,7 +260,7 @@ export async function migrate() {
         )
     `;
 
-    await sql`
+  await sql`
         CREATE TABLE IF NOT EXISTS app_domains (
             id          TEXT PRIMARY KEY,
             app_id      TEXT NOT NULL REFERENCES apps(id) ON DELETE CASCADE,
@@ -275,9 +275,9 @@ export async function migrate() {
         )
     `;
 
-    await sql`CREATE UNIQUE INDEX IF NOT EXISTS app_domains_live_idx ON app_domains (domain) WHERE status <> 'unverified'`;
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS app_domains_live_idx ON app_domains (domain) WHERE status <> 'unverified'`;
 
-    await sql`
+  await sql`
         CREATE TABLE IF NOT EXISTS github_installations (
             id             BIGINT NOT NULL,
             user_id        BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -288,7 +288,7 @@ export async function migrate() {
         )
     `;
 
-    await sql`
+  await sql`
         CREATE TABLE IF NOT EXISTS github_tokens (
             user_id     BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
             token       TEXT NOT NULL,
@@ -296,7 +296,7 @@ export async function migrate() {
         )
     `;
 
-    await sql`
+  await sql`
         ALTER TABLE apps
             ADD COLUMN IF NOT EXISTS github_installation_id BIGINT,
             ADD COLUMN IF NOT EXISTS github_repo_id BIGINT,
@@ -304,5 +304,5 @@ export async function migrate() {
             ADD COLUMN IF NOT EXISTS auto_deploy BOOLEAN NOT NULL DEFAULT true
     `;
 
-    await sql`CREATE INDEX IF NOT EXISTS apps_github_repo_idx ON apps (github_repo_id)`;
+  await sql`CREATE INDEX IF NOT EXISTS apps_github_repo_idx ON apps (github_repo_id)`;
 }

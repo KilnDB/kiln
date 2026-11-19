@@ -31,6 +31,7 @@ Kiln is a hosting platform that makes running databases and apps simple. It's in
 ## What you get
 
 ### Databases
+
 - **Postgres, Redis, MongoDB and SQLite** (libSQL), each in its own container
 - Pause, start, restart, rename and delete from the dashboard
 - A built-in **studio** with an SQL editor and a table editor
@@ -39,6 +40,7 @@ Kiln is a hosting platform that makes running databases and apps simple. It's in
 - Charts for CPU, memory, network, connections and storage
 
 ### Apps
+
 - Deploy from a **GitHub repo** with a `kiln.yml` or `kiln.toml`, using your Dockerfile or a ready-made image
 - **Push to deploy**, environment variables, and build and run logs
 - Use **your own domain** with a CNAME, HTTPS included
@@ -46,10 +48,12 @@ Kiln is a hosting platform that makes running databases and apps simple. It's in
 - Charts for requests, traffic, response time, CPU and memory
 
 ### CDN
+
 - Upload images (resized to WebP), video, audio, documents, fonts and zips
 - Served from a CDN server with range request support
 
 ### Around it all
+
 - An **activity log** of sign-ins and changes, with a notification bell
 - Plans with limits per account, a beta role, and admin tools
 
@@ -75,14 +79,14 @@ flowchart LR
     Runner --> Apps["App containers"]
 ```
 
-| Folder | What it is |
-| --- | --- |
-| `apps/website` | The site, docs and dashboard (SvelteKit) |
-| `apps/api` | The API and everything behind the dashboard |
-| `apps/runner` | Builds app containers and proxies traffic to them |
-| `apps/cdn` | Serves uploaded files |
-| `apps/image-processor` | Resizes and stores uploads |
-| `apps/database` | Kiln's own Postgres (Docker Compose) |
+| Folder                 | What it is                                        |
+| ---------------------- | ------------------------------------------------- |
+| `apps/website`         | The site, docs and dashboard (SvelteKit)          |
+| `apps/api`             | The API and everything behind the dashboard       |
+| `apps/runner`          | Builds app containers and proxies traffic to them |
+| `apps/cdn`             | Serves uploaded files                             |
+| `apps/image-processor` | Resizes and stores uploads                        |
+| `apps/database`        | Kiln's own Postgres (Docker Compose)              |
 
 ## Running locally
 
@@ -101,14 +105,14 @@ bun run dev
 
 The settings you will most likely need:
 
-| Setting | What it's for |
-| --- | --- |
-| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_REDIRECT_URI` | Logging in with GitHub |
-| `RUNNER_API_KEY` | Shared secret between the API and the runner |
-| `APP_SECRET_KEY` | Encrypts app environment variables and GitHub tokens |
-| `GITHUB_WEBHOOK_SECRET` | Push-to-deploy |
-| `DB_PUBLIC_HOST`, `DB_INTERNAL_HOST` | Connection strings for hosted databases |
-| `CLOUDFLARE_*`, `APPS_DOMAIN` | Optional, for custom domains |
+| Setting                                                           | What it's for                                        |
+| ----------------------------------------------------------------- | ---------------------------------------------------- |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_REDIRECT_URI` | Logging in with GitHub                               |
+| `RUNNER_API_KEY`                                                  | Shared secret between the API and the runner         |
+| `APP_SECRET_KEY`                                                  | Encrypts app environment variables and GitHub tokens |
+| `GITHUB_WEBHOOK_SECRET`                                           | Push-to-deploy                                       |
+| `DB_PUBLIC_HOST`, `DB_INTERNAL_HOST`                              | Connection strings for hosted databases              |
+| `CLOUDFLARE_*`, `APPS_DOMAIN`                                     | Optional, for custom domains                         |
 
 Each app has a `.env.example` listing everything it reads. Generate secrets with `openssl rand -hex 24`.
 
