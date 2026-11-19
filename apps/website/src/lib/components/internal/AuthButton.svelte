@@ -1,6 +1,7 @@
 <script lang="ts">
     import { auth, API, logout } from "#lib/auth.svelte.js";
     import GithubIcon from "#lib/components/logos/GithubIcon.svelte";
+    import { openLogin } from "#lib/login.svelte.ts";
 </script>
 
 {#if auth.loading}
@@ -16,10 +17,10 @@
         <span class="out">Log out</span>
     </button>
 {:else}
-    <a class="login" href={`${API}/auth/github`}>
+    <button type="button" class="login" onclick={openLogin}>
         <GithubIcon size={1.25} fill="#201617" />
-        Login with GitHub
-    </a>
+        Log in
+    </button>
 {/if}
 
 <style>
@@ -28,11 +29,14 @@
         align-items: center;
         gap: 0.5rem;
         padding: 0.55rem 1.1rem;
+        border: 0;
         border-radius: 999px;
         background: #fff;
         color: #201617;
+        font: inherit;
         font-weight: 600;
         font-size: 0.95rem;
+        cursor: pointer;
         text-decoration: none;
         transition: transform 0.15s ease, background 0.15s ease;
     }
