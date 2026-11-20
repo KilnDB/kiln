@@ -15,7 +15,7 @@
     import CodePreview from "#lib/components/homepage/CodePreview.svelte";
     import SketchArrow from "#lib/components/homepage/SketchArrow.svelte";
     import MetricsComparison from "#lib/components/homepage/MetricsComparison.svelte";
-    import UserMenu from "#lib/components/homepage/UserMenu.svelte";
+    // import UserMenu from "#lib/components/homepage/UserMenu.svelte";
 
     onMount(async () => {
         await loadUser();
@@ -32,7 +32,7 @@
 
 <div id="top"></div>
 
-<header class="nav">
+<!-- <header class="nav">
     <a class="brand" href="#top">{content.brand}</a>
     <nav>
         {#each content.nav as link}
@@ -45,7 +45,7 @@
     {:else}
         <AuthButton />
     {/if}
-</header>
+</header> -->
 
 <main>
     <section class="hero">
@@ -168,7 +168,7 @@
         padding: 5rem 1.5rem;
     }
 
-    .nav {
+    /* .nav {
         position: sticky;
         top: 0;
         z-index: 10;
@@ -203,7 +203,7 @@
 
     nav a:hover {
         color: var(--fg);
-    }
+    } */
 
     .hero {
         text-align: center;
@@ -474,9 +474,9 @@
     }
 
     @media (max-width: 860px) {
-        nav {
+        /* nav {
             display: none;
-        }
+        } */
 
         .about,
         .soon-grid {

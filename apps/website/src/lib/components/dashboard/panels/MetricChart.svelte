@@ -154,7 +154,7 @@
                         {#each series as s (s.name)}
                             {@const v = s.values[hover]}
                             {#if v !== null && v !== undefined}
-                                <circle cx={x(hover)} cy={y(v)} r="4.5" fill={s.color} stroke="#202020" stroke-width="2" />
+                                <circle cx={x(hover)} cy={y(v)} r="4.5" fill={s.color} stroke="var(--surface)" stroke-width="2" />
                             {/if}
                         {/each}
                     {/if}
@@ -183,7 +183,7 @@
         margin-bottom: 1rem;
         border: 1px solid var(--line);
         border-radius: 6px;
-        background: #202020;
+        background: var(--surface);
         overflow: hidden;
     }
 
@@ -194,7 +194,7 @@
         width: 100%;
         padding: 0.7rem 1rem;
         border: 0;
-        background: #2c2c2c;
+        background: var(--surface-2);
         color: var(--fg);
         font: inherit;
         text-align: left;
@@ -263,7 +263,7 @@
     }
 
     .grid {
-        stroke: rgba(255, 255, 255, 0.07);
+        stroke: var(--hover);
     }
 
     .ylab,

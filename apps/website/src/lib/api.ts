@@ -19,6 +19,17 @@ export type Db = {
   role?: Role;
 };
 
+export type AccountInfo = {
+    username: string;
+    name: string | null;
+    email: string | null;
+    avatar_url: string | null;
+    role: string | null;
+    github_id: string;
+    created_at: string;
+    sessions: number;
+};
+
 export type AdminUser = {
   id: string;
   username: string;

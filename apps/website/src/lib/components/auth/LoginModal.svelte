@@ -120,8 +120,8 @@
         padding: 2.25rem 2rem 1.75rem;
         border: 1px solid var(--line);
         border-radius: 20px;
-        background: #161616;
-        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+        background: var(--surface);
+        box-shadow: 0 30px 80px var(--shadow);
         text-align: center;
         animation: pop 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
     }
@@ -143,7 +143,7 @@
     }
 
     .x:hover {
-        background: rgba(255, 255, 255, 0.08);
+        background: var(--hover-2);
     }
 
     .brand {
@@ -177,7 +177,7 @@
         height: 52px;
         border: 1px solid var(--line);
         border-radius: 10px;
-        background: #1d1d1d;
+        background: var(--surface-2);
         color: var(--fg);
         font-weight: 600;
         text-decoration: none;
@@ -186,7 +186,7 @@
 
     .provider:hover {
         border-color: var(--accent-2);
-        background: #242424;
+        background: var(--hover-2);
     }
 
     .fine {

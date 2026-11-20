@@ -120,7 +120,8 @@ export function describe(r: ActivityRow): {
         extra: d.ua ? String(d.ua).slice(0, 160) : null,
         link: "/dashboard/activity?category=logins",
       };
-
+    case "signout_all":
+        return { message: "Signed out of every device", extra: null, link: "/dashboard/activity" };
     case "db.created":
       return { message: `Database ${name} was created`, extra: null, link: db };
     case "db.edited":

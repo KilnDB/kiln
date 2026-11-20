@@ -196,7 +196,7 @@
         border: 2px solid var(--line);
         border-radius: 18px;
         background: var(--card);
-        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+        box-shadow: 0 18px 50px var(--shadow);
         overflow: hidden;
     }
 
@@ -246,12 +246,12 @@
     }
 
     .item:hover {
-        background: rgba(255, 255, 255, 0.04);
+        background: var(--hover);
     }
 
     .item.unread {
         color: var(--fg);
-        background: rgba(255, 255, 255, 0.03);
+        background: var(--hover);
     }
 
     .ico {

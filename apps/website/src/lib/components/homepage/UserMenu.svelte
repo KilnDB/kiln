@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { LogOut, Menu } from "lucide-svelte";
+    import { LogOut, Menu, Settings } from "lucide-svelte";
     import { auth, logout } from "#lib/auth.svelte.ts";
 
     let open = $state(false);
@@ -67,6 +67,10 @@
 
                 <div class="line"></div>
 
+                <a class="item" href="/settings/account" role="menuitem">
+                    <Settings size={18} /> Settings
+                </a>
+
                 <button class="item" type="button" role="menuitem" onclick={signOut}>
                     <LogOut size={18} /> Logout
                 </button>
@@ -98,7 +102,7 @@
 
     .toggle:hover,
     .open .toggle {
-        background: rgba(255, 255, 255, 0.08);
+        background: var(--hover-2);
     }
 
     .pill {
@@ -107,7 +111,7 @@
         gap: 0.65rem;
         padding: 0.3rem 0.4rem 0.3rem 0.95rem;
         border-radius: 14px;
-        background: rgba(255, 255, 255, 0.07);
+        background: var(--hover);
         color: var(--fg);
         text-decoration: none;
         transition: background 0.2s;
@@ -116,7 +120,7 @@
     .pill:hover,
     .menu:hover .pill,
     .open .pill {
-        background: rgba(255, 255, 255, 0.13);
+        background: var(--hover-2);
     }
 
     .name {
@@ -166,8 +170,8 @@
         padding: 0.5rem;
         border: 1px solid var(--line);
         border-radius: 18px;
-        background: #1f1f1f;
-        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+        background: var(--surface);
+        box-shadow: 0 18px 50px var(--shadow);
     }
 
     .profile {
@@ -182,7 +186,7 @@
     }
 
     .profile:hover {
-        background: rgba(255, 255, 255, 0.06);
+        background: var(--hover);
     }
 
     .who {
@@ -257,7 +261,11 @@
     }
 
     .item:hover {
-        background: rgba(255, 255, 255, 0.06);
+        background: var(--hover);
+    }
+
+    a.item {
+        text-decoration: none;
     }
 
     @media (max-width: 520px) {

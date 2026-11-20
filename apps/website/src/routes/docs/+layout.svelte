@@ -16,7 +16,7 @@
 </svelte:head>
 
 <div class="dash docs">
-    <header class="top">
+    <!-- <header class="top">
         <a class="brand" href="/">kiln</a>
 
         <div class="switch" role="tablist" aria-label="Documentation type">
@@ -29,7 +29,7 @@
             <a href="/">Home</a>
             {#if auth.user}<a href="/dashboard">Dashboard</a>{/if}
         </nav>
-    </header>
+    </header> -->
 
     {@render children()}
 </div>
