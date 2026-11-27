@@ -110,10 +110,16 @@ export type UsageInfo = {
   usage: { databases: number; apps: number; cdn_bytes: number };
 };
 
+
+export type ScopeInfo = { id: string; label: string; description: string };
+
 export type ApiKeyInfo = {
-  prefix: string;
-  created_at: string;
-  last_used_at: string | null;
+    id: string;
+    name: string;
+    prefix: string;
+    scopes: string[];
+    created_at: string;
+    last_used_at: string | null;
 };
 
 export class ApiError extends Error {

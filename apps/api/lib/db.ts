@@ -305,4 +305,30 @@ export async function migrate() {
     `;
 
   await sql`CREATE INDEX IF NOT EXISTS apps_github_repo_idx ON apps (github_repo_id)`;
+
+    await sql`
+        CREATE TABLE IF NOT EXISTS api_keys (
+            user_id       BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            key_hash      TEXT UNIQUE NOT NULL,
+            prefix        TEXT NOT NULL,
+            created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+            last_used_at  TIMESTAMPTZ
+        )
+    `;
+
+    await sql`ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS id TEXT`;
+    await sql`ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS name TEXT NOT NULL DEFAULT 'Default'`;
+    await sql`
+        ALTER TABLE api_keys
+            ADD COLUMN IF NOT EXISTS scopes TEXT NOT NULL DEFAULT 'user:dbs,user:apps,user:cdn'
+    `;
+    await sql`
+        UPDATE api_keys
+        SET id = substr(md5(random()::text || clock_timestamp()::text || key_hash), 1, 12)
+        WHERE id IS NULL
+    `;
+    await sql`ALTER TABLE api_keys DROP CONSTRAINT IF EXISTS api_keys_pkey`;
+    await sql`ALTER TABLE api_keys ALTER COLUMN id SET NOT NULL`;
+    await sql`CREATE UNIQUE INDEX IF NOT EXISTS api_keys_id_idx ON api_keys (id)`;
+    await sql`CREATE INDEX IF NOT EXISTS api_keys_user_idx ON api_keys (user_id)`;
 }

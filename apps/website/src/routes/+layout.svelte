@@ -9,7 +9,7 @@
 
     let { children } = $props();
 
-    const APP_SCREENS = ["/dashboard", "/studio"];
+    const APP_SCREENS = ["/studio"];
     let showNav = $derived(
         !APP_SCREENS.some((p) => page.url.pathname === p || page.url.pathname.startsWith(`${p}/`)),
     );

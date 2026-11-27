@@ -27,6 +27,9 @@ import { metricsRoutes } from "./lib/routes/metrics";
 import { startMetrics } from "./lib/services/metrics";
 import { domainRoutes } from "./lib/routes/domains";
 import { accountRoutes } from "./lib/routes/account";
+import { rateLimitRoutes } from "./lib/routes/ratelimits";
+import { checkRate, tooMany } from "./lib/services/ratelimit";
+import { ScopeError, scopeResponse } from "./lib/auth/scopes";
 
 const routes: Record<string, Handler> = {
   "GET /health": () => Response.json({ ok: true }),
@@ -49,6 +52,7 @@ const routes: Record<string, Handler> = {
   ...metricsRoutes,
   ...domainRoutes,
   ...accountRoutes,
+  ...rateLimitRoutes,
 };
 
 const match = createRouter(routes);
@@ -75,23 +79,36 @@ Bun.serve({
 
     const matched = match(req.method, url.pathname);
 
+    const rate = checkRate(req, ip, req.method, url.pathname);
+
     let response: Response;
-    try {
-      response = matched
-        ? await matched.handler(req, url, { ip, params: matched.params })
-        : Response.json({ error: "Not found" }, { status: 404 });
-    } catch (err) {
-      if (err instanceof BannedError) {
-        response = bannedResponse();
-      } else if (err instanceof TosRequiredError) {
-        response = tosResponse();
-      } else {
-        console.error(err);
-        response = Response.json(
-          { error: "Internal server error" },
-          { status: 500 },
-        );
+    if (!rate.ok) {
+      response = tooMany(rate);
+    } else {
+      try {
+        response = matched
+          ? await matched.handler(req, url, { ip, params: matched.params })
+          : Response.json({ error: "Not found" }, { status: 404 });
+      } catch (err) {
+        if (err instanceof BannedError) {
+          response = bannedResponse();
+        } else if (err instanceof ScopeError) {
+          response = scopeResponse(err.scope);
+        } else if (err instanceof TosRequiredError) {
+          response = tosResponse();
+        } else {
+          console.error(err);
+          response = Response.json(
+            { error: "Internal server error" },
+            { status: 500 },
+          );
+        }
       }
+
+      try {
+        for (const [name, value] of Object.entries(rate.headers))
+          response.headers.set(name, value);
+      } catch {}
     }
 
     logRequest(req, url, response.status, startedAt, ip);

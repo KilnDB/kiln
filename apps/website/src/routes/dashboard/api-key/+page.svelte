@@ -1,156 +1,124 @@
 <script lang="ts">
     import { onMount } from "svelte";
-    import { Check, Copy, KeyRound, RefreshCw, Trash2 } from "lucide-svelte";
-    import { API } from "#lib/auth.svelte.js";
-    import { confirmDialog } from "#lib/confirm.svelte.js";
-    import { api, copyText, errMsg, fmtDate, type ApiKeyInfo } from "#lib/api.js";
+    import { Check, Copy, KeyRound } from "lucide-svelte";
+    import { API } from "#lib/auth.svelte.ts";
+    import { api, copyText, errMsg, type ApiKeyInfo, type ScopeInfo } from "#lib/api.ts";
+    import { confirmDialog } from "#lib/confirm.svelte.ts";
+    import CreateKeyForm from "#lib/components/dashboard/api-keys/CreateKeyForm.svelte";
+    import KeyRow from "#lib/components/dashboard/api-keys/KeyRow.svelte";
 
-    let info = $state<ApiKeyInfo | null | undefined>(undefined);
-    let fresh = $state("");
+    let keys = $state<ApiKeyInfo[]>([]);
+    let scopes = $state<ScopeInfo[]>([]);
+    let max = $state(10);
+    let loaded = $state(false);
     let error = $state("");
-    let busy = $state(false);
-    let copied = $state<"" | "key" | "usage">("");
 
-    let snippet = $derived(
-        `curl ${API}/db \\\n  -H "Authorization: Bearer ${fresh || "kiln_YOUR_KEY"}"`,
-    );
+    let fresh = $state<(ApiKeyInfo & { secret: string }) | null>(null);
+    let copied = $state(false);
 
-    onMount(async () => {
+    async function load() {
         try {
-            info = (await api<{ apiKey: ApiKeyInfo | null }>("/auth/api-key")).apiKey;
-        } catch (e) {
-            error = errMsg(e);
-            info = null;
-        }
-    });
-
-    async function issue(path: string) {
-        busy = true;
-        error = "";
-        try {
-            const r = await api<{ apiKey: { key: string; prefix: string; created_at: string } }>(path, {
-                method: "POST",
-            });
-            fresh = r.apiKey.key;
-            info = { prefix: r.apiKey.prefix, created_at: r.apiKey.created_at, last_used_at: null };
+            const r = await api<{ keys: ApiKeyInfo[]; scopes: ScopeInfo[]; max: number }>("/auth/api-keys");
+            keys = r.keys;
+            scopes = r.scopes;
+            max = r.max;
+            error = "";
         } catch (e) {
             error = errMsg(e);
         } finally {
-            busy = false;
+            loaded = true;
         }
     }
 
-    async function refresh() {
-        const ok = await confirmDialog({
-            title: "Refresh your API key?",
-            message: "The current key stops working immediately. Anything using it will need the new one.",
-            confirmLabel: "Refresh key",
-            danger: true,
-        });
-        if (!ok) return;
-        await issue("/auth/api-key/refresh");
+    onMount(load);
+
+    async function created(key: ApiKeyInfo & { secret: string }) {
+        fresh = key;
+        copied = false;
+        await load();
     }
 
-    async function revoke() {
+    async function revoke(k: ApiKeyInfo) {
         const ok = await confirmDialog({
-            title: "Revoke your API key?",
-            message: "Anything using it will stop working.",
+            title: `Revoke "${k.name}"?`,
+            message: "Anything using this key stops working straight away.",
             confirmLabel: "Revoke",
             danger: true,
         });
         if (!ok) return;
 
-        busy = true;
         try {
-            await api("/auth/api-key", { method: "DELETE" });
-            info = null;
-            fresh = "";
+            await api(`/auth/api-keys/${k.id}`, { method: "DELETE" });
+            if (fresh?.id === k.id) fresh = null;
+            await load();
         } catch (e) {
             error = errMsg(e);
-        } finally {
-            busy = false;
         }
     }
 
-    async function copy(kind: "key" | "usage", text: string) {
-        if (await copyText(text)) {
-            copied = kind;
-            setTimeout(() => (copied = copied === kind ? "" : copied), 1500);
+    async function copy() {
+        if (fresh && (await copyText(fresh.secret))) {
+            copied = true;
+            setTimeout(() => (copied = false), 1500);
         }
     }
+
+    let example = $derived.by(() => {
+        if (!fresh) return "";
+        const path = fresh.scopes.includes("user:dbs") ? "/db" : fresh.scopes.includes("user:apps") ? "/apps" : "/images";
+        return `curl ${API}${path} -H "Authorization: Bearer ${fresh.secret}"`;
+    });
 </script>
 
 <div class="page-head">
     <div>
-        <h1>API key</h1>
-        <p class="sub">Use it from scripts and servers instead of a login session.</p>
+        <h1>API keys</h1>
+        <p class="sub">Use keys in scripts and tools. Each one only reaches the areas you give it.</p>
     </div>
 </div>
 
 {#if error}<div class="alert">{error}</div>{/if}
 
-{#if info === undefined}
-    <p class="empty">Loading…</p>
-{:else}
-    {#if fresh}
-        <section class="panel fresh">
-            <h2>Your new key</h2>
-            <p>Copy it now. For safety it is only shown once.</p>
-            <div class="row">
-                <pre class="code key">{fresh}</pre>
-                <button class="btn sm" onclick={() => copy("key", fresh)}>
-                    {#if copied === "key"}<Check size={15} /> Copied{:else}<Copy size={15} /> Copy{/if}
-                </button>
-            </div>
-        </section>
-    {/if}
+{#if fresh}
+    <section class="panel fresh">
+        <h2><KeyRound size={18} /> Your new key</h2>
+        <p class="note">Copy it now. It's only shown once, and we can only check it afterwards, not show it again.</p>
 
-    <section class="panel">
-        <h2>Key</h2>
-        {#if info}
-            <div class="kv">
-                <span>Key</span>
-                <code>{info.prefix}…</code>
-                <span></span>
-            </div>
-            <div class="kv">
-                <span>Created</span>
-                <code>{fmtDate(info.created_at)}</code>
-                <span></span>
-            </div>
-            <div class="kv">
-                <span>Last used</span>
-                <code>{fmtDate(info.last_used_at)}</code>
-                <span></span>
-            </div>
-            <div class="row" style="margin-top: 1rem">
-                <button class="btn ghost" disabled={busy} onclick={refresh}>
-                    <RefreshCw size={16} /> Refresh
-                </button>
-                <button class="btn danger" disabled={busy} onclick={revoke}>
-                    <Trash2 size={16} /> Revoke
-                </button>
-            </div>
-        {:else}
-            <p>You don't have a key yet.</p>
-            <button class="btn" disabled={busy} onclick={() => issue("/auth/api-key")}>
-                <KeyRound size={16} /> {busy ? "Creating…" : "Create API key"}
-            </button>
-        {/if}
-    </section>
-
-    <section class="panel">
-        <h2>Usage</h2>
-        <div class="usage">
-            <pre class="code">{snippet}</pre>
-            <button class="btn ghost sm copy" onclick={() => copy("usage", snippet)}>
-                {#if copied === "usage"}<Check size={15} /> Copied{:else}<Copy size={15} /> Copy{/if}
+        <div class="row">
+            <pre class="code secret">{fresh.secret}</pre>
+            <button class="btn sm" onclick={copy}>
+                {#if copied}<Check size={15} /> Copied{:else}<Copy size={15} /> Copy{/if}
             </button>
         </div>
-        <p class="note" style="margin-top: 0.75rem">
-            The key has full access to your databases and CDN. It can't create or refresh keys.
-        </p>
+
+        <p class="note">Try it:</p>
+        <pre class="code">{example}</pre>
+
+        <button class="btn ghost sm" onclick={() => (fresh = null)}>I've saved it</button>
     </section>
+{/if}
+
+{#if loaded}
+    <CreateKeyForm {scopes} full={keys.length >= max} oncreated={created} />
+
+    <h2 class="heading">Your keys</h2>
+
+    {#if keys.length === 0}
+        <p class="note">No keys yet. Make one above.</p>
+    {:else}
+        <div class="list">
+            {#each keys as k (k.id)}
+                <KeyRow apiKey={k} onrevoke={revoke} />
+            {/each}
+        </div>
+    {/if}
+
+    <p class="note foot">
+        Keys can't create or revoke other keys, that only works from the dashboard. A key with the wrong scope gets a
+        <code>403</code> naming the scope it needs.
+    </p>
+{:else if !error}
+    <p class="empty">Loading…</p>
 {/if}
 
 <style>
@@ -158,24 +126,28 @@
         border-color: var(--accent);
     }
 
-    .key {
-        flex: 1 1 300px;
+    .fresh h2 {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .secret {
+        flex: 1 1 280px;
         overflow-wrap: anywhere;
         white-space: pre-wrap;
     }
 
-    .usage {
-        position: relative;
+    .heading {
+        margin: 2rem 0 0.9rem;
     }
 
-    .usage .code {
-        padding-right: 7rem;
+    .list {
+        display: grid;
+        gap: 0.75rem;
     }
 
-    .copy {
-        position: absolute;
-        top: 0.5rem;
-        right: 0.5rem;
-        background: var(--card);
+    .foot {
+        margin-top: 1.5rem;
     }
 </style>

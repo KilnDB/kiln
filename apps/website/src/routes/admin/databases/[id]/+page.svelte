@@ -7,7 +7,7 @@
     <DatabaseManager
         id={page.params.id ?? ""}
         apiBase="/admin/databases"
-        routeBase="/dashboard/admin/databases"
+        routeBase="/admin/databases"
         backLabel="All databases"
     />
 {/key}
