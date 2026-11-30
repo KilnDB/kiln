@@ -11,6 +11,14 @@
     let invite = $state<{ email: string; expires_at: string } | null>(null);
     let loaded = $state(false);
 
+    let providers = $state<string[]>(["github"]);
+
+    onMount(async () => {
+        try {
+            providers = (await api<{ providers: string[] }>("/auth/providers")).providers;
+        } catch {}
+    });
+
     const RESULTS: Record<string, string> = {
         mismatch:
             "That GitHub account doesn't have the invited email as a verified email address, so nothing was changed. Log in with the GitHub account that has it, or ask for a new invite.",

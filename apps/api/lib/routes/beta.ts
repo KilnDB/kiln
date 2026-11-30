@@ -1,10 +1,15 @@
 import { sql } from "../db";
 import { env } from "../env";
 import { redirect, type Handler } from "../http";
-import { getAuthorizeUrl } from "../auth/github";
 import { randomToken, stateCookie } from "../auth/session";
 import { err } from "../services/dbops";
 import { TOKEN_RE, betaCookie, hashToken, maskEmail } from "../services/beta";
+import {
+  authorizeUrl,
+  enabled,
+  isProvider,
+  type Provider,
+} from "../auth/providers";
 
 async function findOpen(token: string) {
   if (!TOKEN_RE.test(token)) return null;
@@ -25,13 +30,16 @@ export const betaRoutes: Record<string, Handler> = {
     });
   },
 
-  "GET /beta/:token/start": async (_req, _url, ctx) => {
+  "GET /beta/:token/start": async (_req, url, ctx) => {
     const token = ctx.params.token ?? "";
-    if (!(await findOpen(token)))
+    const asked = url.searchParams.get("provider");
+    const provider: Provider = isProvider(asked) ? asked : "github";
+
+    if (!enabled(provider) || !(await findOpen(token)))
       return redirect(`${env.FRONTEND_URL}/beta/${token}`);
 
-    const state = randomToken();
-    return redirect(getAuthorizeUrl(state), [
+    const state = `${randomToken()}.login`;
+    return redirect(authorizeUrl(provider, state), [
       stateCookie(state),
       betaCookie(token),
     ]);

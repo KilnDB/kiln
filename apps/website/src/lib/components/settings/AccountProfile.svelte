@@ -4,6 +4,13 @@
 
     let { account }: { account: AccountInfo } = $props();
 
+    const SOURCES = {
+        github: { label: "GitHub", settings: "https://github.com/settings/profile" },
+        codeberg: { label: "Codeberg", settings: "https://codeberg.org/user/settings" },
+    } as const;
+
+    let source = $derived(SOURCES[account.primary_provider] ?? SOURCES.github);
+
     const ROLES: Record<string, { label: string; tone: string }> = {
         admin: { label: "Admin", tone: "gold" },
         beta: { label: "Beta", tone: "blue" },
@@ -15,7 +22,7 @@
 
 <section>
     <h2>Profile</h2>
-    <p class="sub">Your details, taken from your GitHub account.</p>
+    <p class="sub">Your details, taken from your {source.label} account.</p>
 
     <div class="card">
         <div class="head">
@@ -50,9 +57,9 @@
         </dl>
 
         <p class="note">
-            To change your name, picture or email, update them on GitHub and log in again.
-            <a href="https://github.com/settings/profile" target="_blank" rel="noopener">
-                Open GitHub settings <ExternalLink size={12} />
+            To change your name, picture or email, update them on {source.label} and log in again.
+            <a href={source.settings} target="_blank" rel="noopener">
+                Open {source.label} settings <ExternalLink size={12} />
             </a>
         </p>
     </div>

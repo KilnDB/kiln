@@ -28,6 +28,7 @@ import {
 } from "../services/limits";
 import { EMAIL_RE, hashToken, inviteUrl, newToken } from "../services/beta";
 import { purgeUser } from "../services/purge";
+import { MergeError, mergeUsers, previewMerge } from "../services/merge";
 
 const USER_ID_RE = /^\d{1,18}$/;
 const IMAGE_ID_RE = /^[a-f0-9]{32}$/;
@@ -264,6 +265,52 @@ export const adminRoutes: Record<string, Handler> = {
   "POST /admin/databases/:id/query": anyDb(true, async (row, req) =>
     queryDb(row, await req.json().catch(() => null)),
   ),
+
+  "GET /admin/users/:userId/merge-preview": async (req, url, ctx) => {
+    const admin = await requireAdmin(req, false);
+    if (admin instanceof Response) return admin;
+
+    const intoId = ctx.params.userId ?? "";
+    const fromId = url.searchParams.get("from") ?? "";
+    if (!USER_ID_RE.test(intoId) || !USER_ID_RE.test(fromId))
+      return err("Not found", 404);
+
+    const preview = await previewMerge(intoId, fromId);
+    return preview ? Response.json({ preview }) : err("Not found", 404);
+  },
+
+  "POST /admin/users/:userId/merge": async (req, _url, ctx) => {
+    const admin = await requireAdmin(req, true);
+    if (admin instanceof Response) return admin;
+
+    const intoId = ctx.params.userId ?? "";
+    const body = (await req.json().catch(() => null)) as {
+      from?: unknown;
+      confirm?: unknown;
+    } | null;
+    const fromId = String(body?.from ?? "");
+    if (!USER_ID_RE.test(intoId) || !USER_ID_RE.test(fromId))
+      return err("Not found", 404);
+
+    const preview = await previewMerge(intoId, fromId);
+    if (!preview) return err("Not found", 404);
+    if (body?.confirm !== preview.from.username) {
+      return err(
+        `Type their username (${preview.from.username}) to confirm`,
+        400,
+      );
+    }
+
+    try {
+      return Response.json({
+        ok: true,
+        ...(await mergeUsers(preview, admin.username)),
+      });
+    } catch (e) {
+      if (e instanceof MergeError) return err(e.message, 409);
+      throw e;
+    }
+  },
 
   "DELETE /admin/images/:id": async (req, _url, ctx) => {
     const admin = await requireAdmin(req, true);

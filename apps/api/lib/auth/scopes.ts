@@ -18,8 +18,8 @@ export const parseScopes = (raw: unknown): Scope[] =>
 
 export function scopeForPath(path: string): Scope | null {
     const first = path.split("/")[1] ?? "";
-    if (first === "db" || first === "invites") return "user:dbs";
-    if (first === "apps" || first === "github") return "user:apps";
+    if (first === "db" || first === "invites" || first === "migrations") return "user:dbs";
+    if (first === "apps" || first === "github" || first === "codeberg") return "user:apps";
     if (first === "images") return "user:cdn";
     return null;
 }

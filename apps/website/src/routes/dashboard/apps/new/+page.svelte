@@ -32,13 +32,23 @@
         disabled: "GitHub isn't set up on this server.",
     };
 
+    const CODEBERG_NOTES: Record<string, string> = {
+        connected: "Codeberg connected. Pick a repository.",
+        taken: "That Codeberg account is already connected to a different Kiln account. Ask an admin to merge them.",
+        have: "A different Codeberg account is already connected to yours.",
+        access_denied: "You didn't allow access, so nothing was connected.",
+        invalid_state: "That link expired, please try connecting again.",
+        codeberg_failed: "Something went wrong connecting Codeberg, please try again.",
+        disabled: "Codeberg isn't set up on this server.",
+    };
+
     let q = $derived(page.url.searchParams);
     let step = $derived<"repo" | "details" | "creating">(
         q.get("step") === "creating" ? "creating" : q.get("step") === "details" ? "details" : "repo",
     );
     let repo = $derived<RepoChoice | null>(repoFromParams(q));
     let run = $derived(q.get("run") ?? "");
-    let note = $derived(NOTES[q.get("github") ?? ""] ?? "");
+    let note = $derived(NOTES[q.get("github") ?? ""] ?? CODEBERG_NOTES[q.get("codeberg") ?? ""] ?? "");
 
     let name = $state("");
     let branch = $state("");
@@ -53,7 +63,7 @@
     }
 
     function pickRepo(choice: RepoChoice) {
-        void go({ ...repoToParams(choice), step: "details", name: null, branch: null, github: null });
+        void go({ ...repoToParams(choice), step: "details", name: null, branch: null, github: null, codeberg: null });
     }
 
     async function submit() {
@@ -109,7 +119,9 @@
             const json =
                 repo.kind === "github"
                     ? { name: cleanName, github: { installationId: repo.installation, repoId: repo.repoId, ref } }
-                    : { name: cleanName, repo: repo.url, ref };
+                    : repo.kind === "codeberg"
+                      ? { name: cleanName, codeberg: { repoId: repo.repoId, ref } }
+                      : { name: cleanName, repo: repo.url, ref };
 
             const { app } = await api<{ app: App }>("/apps", { method: "POST", json });
             rememberRun("app", run, app.id);

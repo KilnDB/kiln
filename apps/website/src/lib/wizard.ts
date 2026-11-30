@@ -8,6 +8,13 @@ export type RepoChoice =
       defaultBranch: string;
     }
   | {
+      kind: "codeberg";
+      repoId: string;
+      label: string;
+      private: boolean;
+      defaultBranch: string;
+    }
+  | {
       kind: "url";
       url: string;
       label: string;
@@ -15,23 +22,23 @@ export type RepoChoice =
       defaultBranch: "";
     };
 
-const GH_URL =
-  /^https:\/\/github\.com\/([A-Za-z0-9_.-]{1,39})\/([A-Za-z0-9_.-]{1,100}?)(?:\.git)?\/?$/;
+const REPO_URL =
+  /^https:\/\/(github\.com|codeberg\.org)\/([A-Za-z0-9_.-]{1,39})\/([A-Za-z0-9_.-]{1,100}?)(?:\.git)?\/?$/;
 
-export function parseGithubUrl(
+export function parseRepoUrl(
   value: string,
 ): { url: string; label: string } | null {
-  const m = GH_URL.exec(value.trim());
+  const m = REPO_URL.exec(value.trim());
   return m
-    ? { url: `https://github.com/${m[1]}/${m[2]}`, label: `${m[1]}/${m[2]}` }
+    ? { url: `https://${m[1]}/${m[2]}/${m[3]}`, label: `${m[2]}/${m[3]}` }
     : null;
 }
 
-export function repoFromParams(
-  q: Pick<URLSearchParams, "get">,
-): RepoChoice | null {
-  if (q.get("source") === "url") {
-    const parsed = parseGithubUrl(q.get("repoUrl") ?? "");
+export function repoFromParams(q: URLSearchParams): RepoChoice | null {
+  const source = q.get("source");
+
+  if (source === "url") {
+    const parsed = parseRepoUrl(q.get("repoUrl") ?? "");
     return parsed
       ? {
           kind: "url",
@@ -43,41 +50,43 @@ export function repoFromParams(
       : null;
   }
 
-  const installation = q.get("installation");
   const repoId = q.get("repoId");
   const label = q.get("repo");
-  if (!installation || !repoId || !label) return null;
-
-  return {
-    kind: "github",
-    installation,
+  if (!repoId || !label) return null;
+  const common = {
     repoId,
     label,
     private: q.get("private") === "1",
     defaultBranch: q.get("defaultBranch") ?? "",
   };
+
+  if (source === "codeberg") return { kind: "codeberg", ...common };
+
+  const installation = q.get("installation");
+  return installation ? { kind: "github", installation, ...common } : null;
 }
 
 export function repoToParams(repo: RepoChoice): Record<string, string | null> {
-  return repo.kind === "github"
-    ? {
-        source: "github",
-        installation: repo.installation,
-        repoId: repo.repoId,
-        repo: repo.label,
-        private: repo.private ? "1" : "0",
-        defaultBranch: repo.defaultBranch,
-        repoUrl: null,
-      }
-    : {
-        source: "url",
-        repoUrl: repo.url,
-        installation: null,
-        repoId: null,
-        repo: null,
-        private: null,
-        defaultBranch: null,
-      };
+  const none = {
+    installation: null,
+    repoId: null,
+    repo: null,
+    private: null,
+    defaultBranch: null,
+    repoUrl: null,
+  };
+
+  if (repo.kind === "url") return { ...none, source: "url", repoUrl: repo.url };
+
+  return {
+    ...none,
+    source: repo.kind,
+    installation: repo.kind === "github" ? repo.installation : null,
+    repoId: repo.repoId,
+    repo: repo.label,
+    private: repo.private ? "1" : "0",
+    defaultBranch: repo.defaultBranch,
+  };
 }
 
 export function withParams(

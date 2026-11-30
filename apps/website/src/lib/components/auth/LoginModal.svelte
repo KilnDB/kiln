@@ -3,25 +3,54 @@
     import { page } from "$app/state";
     import { goto } from "$app/navigation";
     import { X } from "lucide-svelte";
+    import { api } from "#lib/api.ts";
     import { API } from "#lib/auth.svelte.ts";
     import { closeLogin, loginModal, openLogin } from "#lib/login.svelte.ts";
     import { PROVIDERS } from "#lib/providers.ts";
     import ProviderLogo from "#lib/components/logos/ProviderLogo.svelte";
 
+    const NOTICES: Record<string, string> = {
+        access_denied: "You didn't allow access, so nothing happened.",
+        invalid_state: "That sign-in expired, please try again.",
+        github_failed: "Something went wrong signing in with GitHub, please try again.",
+        codeberg_failed: "Something went wrong signing in with Codeberg, please try again.",
+        disabled: "That login isn't available right now.",
+    };
+
     let dialog = $state<HTMLElement>();
     let opener: HTMLElement | null = null;
+    let notice = $state("");
+    let available = $state<string[]>(["github"]);
+    let asked = false;
 
-    const providers = PROVIDERS.filter((p) => p.enabled);
+    let providers = $derived(PROVIDERS.filter((p) => p.enabled && available.includes(p.id)));
 
     $effect(() => {
-        if (page.url.searchParams.has("signin")) {
-            openLogin();
-            const next = new URL(page.url.href);
-            next.searchParams.delete("signin");
-            void goto(next.pathname + next.search + next.hash, { replaceState: true }).then(() => {
-                dialog?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
-            });
-        }
+        const params = page.url.searchParams;
+        if (!params.has("signin")) return;
+
+        notice = NOTICES[params.get("error") ?? ""] ?? "";
+        openLogin();
+
+        const next = new URL(page.url.href);
+        next.searchParams.delete("signin");
+        next.searchParams.delete("error");
+
+        void goto(next.pathname + next.search + next.hash, { replaceState: true }).then(() => {
+            dialog?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+        });
+    });
+
+    $effect(() => {
+        if (!loginModal.open || asked) return;
+        asked = true;
+        api<{ providers: string[] }>("/auth/providers")
+            .then((r) => (available = r.providers))
+            .catch(() => {});
+    });
+
+    $effect(() => {
+        if (!loginModal.open) notice = "";
     });
 
     $effect(() => {
@@ -75,9 +104,11 @@
         <div class="card" role="dialog" aria-modal="true" aria-labelledby="login-title" bind:this={dialog}>
             <button class="x" type="button" aria-label="Close" onclick={closeLogin}><X size={20} /></button>
 
-            <img class="brand" src="/kiln-design_nobg.png" alt="Kiln" draggable="false" />
+            <div class="brand">kiln</div>
             <h2 id="login-title">Sign in to Kiln</h2>
             <p class="sub">Sign in or create an account to continue</p>
+
+            {#if notice}<div class="notice" role="alert">{notice}</div>{/if}
 
             <div class="providers">
                 {#each providers as p, i (p.id)}
@@ -88,7 +119,14 @@
                 {/each}
             </div>
 
-            <p class="fine">New here? Signing in creates your account.</p>
+            <p class="fine">
+                {#if providers.length > 1}
+                    New here? Signing in creates your account. Already have one? Use the login you signed up with, and
+                    connect the others later in Settings.
+                {:else}
+                    New here? Signing in creates your account.
+                {/if}
+            </p>
             <p class="fine"><a href="/discord" target="_blank" rel="noopener">Trouble signing in?</a></p>
 
             <div class="line"></div>
@@ -111,7 +149,7 @@
         padding: 1rem;
         background: rgba(0, 0, 0, 0.65);
         backdrop-filter: blur(4px);
-        animation: fade 0.15s ease both;
+        animation: fade 0.18s ease both;
     }
 
     .card {
@@ -147,10 +185,11 @@
     }
 
     .brand {
-        display: block;
-        height: 3rem;
-        width: auto;
-        margin: 0 auto 0.75rem;
+        margin-bottom: 0.6rem;
+        color: var(--accent);
+        font-family: var(--font-display);
+        font-size: 3rem;
+        line-height: 1;
     }
 
     h2 {
@@ -162,6 +201,17 @@
     .sub {
         margin: 0 0 1.5rem;
         color: var(--muted);
+    }
+
+    .notice {
+        margin: -0.5rem 0 1.1rem;
+        padding: 0.7rem 0.9rem;
+        border: 1px solid rgba(229, 103, 93, 0.5);
+        border-radius: 10px;
+        background: rgba(229, 103, 93, 0.12);
+        color: #e5675d;
+        font-size: 0.9rem;
+        text-align: left;
     }
 
     .providers {
@@ -227,6 +277,7 @@
     @keyframes pop {
         from {
             opacity: 0;
+            transform: translateY(14px) scale(0.97);
         }
     }
 

@@ -331,4 +331,64 @@ export async function migrate() {
     await sql`ALTER TABLE api_keys ALTER COLUMN id SET NOT NULL`;
     await sql`CREATE UNIQUE INDEX IF NOT EXISTS api_keys_id_idx ON api_keys (id)`;
     await sql`CREATE INDEX IF NOT EXISTS api_keys_user_idx ON api_keys (user_id)`;
+
+    await sql`
+        CREATE TABLE IF NOT EXISTS migrations (
+            id           TEXT PRIMARY KEY,
+            user_id      BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            db_id        TEXT REFERENCES databases(id) ON DELETE SET NULL ON UPDATE CASCADE,
+            number       INT NOT NULL,
+            name         TEXT NOT NULL,
+            provider     TEXT NOT NULL,
+            engine       TEXT NOT NULL,
+            status       TEXT NOT NULL DEFAULT 'running',
+            phase        TEXT,
+            percent      REAL NOT NULL DEFAULT 0,
+            error        TEXT,
+            created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+            finished_at  TIMESTAMPTZ
+        )
+    `;
+
+    await sql`CREATE INDEX IF NOT EXISTS migrations_user_idx ON migrations (user_id, created_at DESC)`;
+
+    await sql`ALTER TABLE users ALTER COLUMN github_id DROP NOT NULL`;
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS primary_provider TEXT NOT NULL DEFAULT 'github'`;
+
+    await sql`
+        CREATE TABLE IF NOT EXISTS identities (
+            provider     TEXT NOT NULL,
+            provider_id  TEXT NOT NULL,
+            user_id      BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            username     TEXT NOT NULL,
+            email        TEXT,
+            avatar_url   TEXT,
+            created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+            PRIMARY KEY (provider, provider_id)
+        )
+    `;
+    await sql`CREATE INDEX IF NOT EXISTS identities_user_idx ON identities (user_id)`;
+
+    await sql`
+        INSERT INTO identities (provider, provider_id, user_id, username, email, avatar_url)
+        SELECT 'github', github_id::text, id, username, email, avatar_url FROM users WHERE github_id IS NOT NULL
+        ON CONFLICT DO NOTHING
+    `;
+
+    await sql`
+        CREATE TABLE IF NOT EXISTS codeberg_tokens (
+            user_id        BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            access_token   TEXT NOT NULL,
+            refresh_token  TEXT,
+            expires_at     TIMESTAMPTZ NOT NULL
+        )
+    `;
+
+    await sql`
+        ALTER TABLE apps
+            ADD COLUMN IF NOT EXISTS provider TEXT NOT NULL DEFAULT 'github',
+            ADD COLUMN IF NOT EXISTS codeberg_repo_id BIGINT,
+            ADD COLUMN IF NOT EXISTS webhook_secret TEXT
+    `;
+    await sql`CREATE INDEX IF NOT EXISTS apps_codeberg_repo_idx ON apps (codeberg_repo_id)`;
 }

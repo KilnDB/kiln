@@ -303,11 +303,11 @@ async function pipeline(id: string, req: DeployRequest, state: State) {
 
     const cloneEnv: Record<string, string> = { GIT_TERMINAL_PROMPT: "0" };
     if (req.repo.token) {
-      const basic = Buffer.from(`x-access-token:${req.repo.token}`).toString(
-        "base64",
-      );
+      const host = new URL(req.repo.url).host;
+      const user = host === "github.com" ? "x-access-token" : "oauth2";
+      const basic = Buffer.from(`${user}:${req.repo.token}`).toString("base64");
       cloneEnv.GIT_CONFIG_COUNT = "1";
-      cloneEnv.GIT_CONFIG_KEY_0 = "http.https://github.com/.extraheader";
+      cloneEnv.GIT_CONFIG_KEY_0 = `http.https://${host}/.extraheader`;
       cloneEnv.GIT_CONFIG_VALUE_0 = `Authorization: basic ${basic}`;
     }
 

@@ -2,6 +2,7 @@
     import { onMount } from "svelte";
     import { Plus } from "lucide-svelte";
     import { api, errMsg, fmtDate, type Db } from "#lib/api.ts";
+    import Railway from "#lib/components/logos/Railway.svelte";
 
     let dbs = $state<Db[] | null>(null);
     let error = $state("");
@@ -17,11 +18,10 @@
 </script>
 
 <div class="page-head head">
-    <div>
-        <h1>Databases</h1>
-        <p class="sub">Each one runs in its own container.</p>
+    <div class="btns">
+        <a class="btn ghost" href="/dashboard/databases/migrate"><Railway size={16} /> Migrate from Railway</a>
+        <a class="btn" href="/dashboard/databases/new"><Plus size={18} /> Create Database</a>
     </div>
-    <a class="btn" href="/dashboard/databases/new"><Plus size={18} /> Create Database</a>
 </div>
 
 {#if error}<div class="alert">{error}</div>{/if}
@@ -100,5 +100,11 @@
 
     .db p {
         margin: 0.5rem 0 0;
+    }
+
+    .btns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
     }
 </style>

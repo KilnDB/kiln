@@ -30,6 +30,9 @@ import { accountRoutes } from "./lib/routes/account";
 import { rateLimitRoutes } from "./lib/routes/ratelimits";
 import { checkRate, tooMany } from "./lib/services/ratelimit";
 import { ScopeError, scopeResponse } from "./lib/auth/scopes";
+import { migrationRoutes } from "./lib/routes/migrations";
+import { failInterruptedMigrations } from "./lib/services/migrations";
+import { codebergRoutes } from "./lib/routes/codeberg";
 
 const routes: Record<string, Handler> = {
   "GET /health": () => Response.json({ ok: true }),
@@ -53,11 +56,14 @@ const routes: Record<string, Handler> = {
   ...domainRoutes,
   ...accountRoutes,
   ...rateLimitRoutes,
+  ...migrationRoutes,
+  ...codebergRoutes,
 };
 
 const match = createRouter(routes);
 
 await migrate();
+await failInterruptedMigrations();
 startMetrics();
 setTimeout(pruneActivity, 60_000);
 setInterval(pruneActivity, 24 * 60 * 60 * 1000);

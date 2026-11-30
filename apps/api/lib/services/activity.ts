@@ -120,6 +120,24 @@ export function describe(r: ActivityRow): {
         extra: d.ua ? String(d.ua).slice(0, 160) : null,
         link: "/dashboard/activity?category=logins",
       };
+    case "identity.linked":
+      return {
+        message: `Connected ${d.provider === "codeberg" ? "Codeberg" : "GitHub"} to your account`,
+        extra: null,
+        link: "/settings/account",
+      };
+    case "identity.unlinked":
+      return {
+        message: `Disconnected ${d.provider === "codeberg" ? "Codeberg" : "GitHub"}`,
+        extra: null,
+        link: "/settings/account",
+      };
+    case "account.merged":
+      return {
+        message: `@${d.from} was merged into your account`,
+        extra: null,
+        link: "/dashboard",
+      };
     case "apikey.created":
       return {
         message: `API key "${d.key ?? "unnamed"}" created`,
@@ -194,6 +212,12 @@ export function describe(r: ActivityRow): {
       return {
         message: `Database key "${d.key ?? "unnamed"}" revoked for ${name}`,
         extra: null,
+        link: db,
+      };
+    case "db.migrated":
+      return {
+        message: `Database ${name} was migrated from Railway`,
+        extra: d.engine ?? null,
         link: db,
       };
 

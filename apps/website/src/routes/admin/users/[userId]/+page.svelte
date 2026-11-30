@@ -9,6 +9,7 @@
     import LimitRow from "#lib/components/LimitRow.svelte";
     import DbLogo from "#lib/components/logos/DbLogo.svelte";
     import RoleBadge from "#lib/components/RoleBadge.svelte";
+    import MergePanel from "#lib/components/admin/MergePanel.svelte";
 
     type Eff = number | null;
     type Ov = number | null | "inherit";
@@ -337,6 +338,9 @@
                     {#if limitsMsg}<span class="note ok">{limitsMsg}</span>{/if}
                 </div>
             </div>
+
+            <h2 class="section-title">Merge accounts</h2>
+            <MergePanel target={{ id: u.id, username: u.username }} onmerged={load} />
 
             {#if u.role !== "admin" && !isSelf}
                 <h2 class="section-title">Danger zone</h2>

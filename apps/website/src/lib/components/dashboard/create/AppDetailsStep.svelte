@@ -35,6 +35,9 @@
                 {repo.label}
             </strong>
             <small>{repo.kind === "github" ? "From your GitHub" : "Public repository"}</small>
+            <small>
+                {repo.kind === "github" ? "From your GitHub" : repo.kind === "codeberg" ? "From your Codeberg" : "Public repository"}
+            </small>
         </span>
         <button type="button" class="btn sm ghost" onclick={onchange}>Change</button>
     </div>

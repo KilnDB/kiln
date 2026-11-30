@@ -19,7 +19,7 @@ const APP_PATH =
   /^\/apps\/([a-f0-9]{16})(?:\/(deploy|start|stop|restart|logs))?$/;
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/;
 const REPO_RE =
-  /^https:\/\/github\.com\/[A-Za-z0-9_.-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/;
+  /^https:\/\/(?:github\.com|codeberg\.org)\/[A-Za-z0-9_.-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/;
 const REF_RE = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$/;
 const KEY_RE = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 
@@ -44,7 +44,7 @@ function parseDeploy(body: any) {
     !REPO_RE.test(repo.url) ||
     /^\.+$/.test(repo.url.split("/").pop()!)
   ) {
-    return "Only GitHub repos are supported";
+    return "Only GitHub and Codeberg repos are supported";
   }
   if (ref !== null && (typeof ref !== "string" || !REF_RE.test(ref)))
     return "Invalid branch or tag";

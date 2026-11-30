@@ -19,6 +19,15 @@ export type Db = {
   role?: Role;
 };
 
+export type CodebergStatus = {
+    enabled: boolean;
+    connectUrl?: string;
+    account?: string | null;
+    connected?: boolean;
+};
+
+export type CodebergRepo = GithubRepo;
+
 export type AccountInfo = {
     username: string;
     name: string | null;
@@ -28,6 +37,8 @@ export type AccountInfo = {
     github_id: string;
     created_at: string;
     sessions: number;
+    primary_provider: "github" | "codeberg";
+    identities: { provider: "github" | "codeberg"; username: string; linked_at: string }[];
 };
 
 export type AdminUser = {
@@ -110,6 +121,28 @@ export type UsageInfo = {
   usage: { databases: number; apps: number; cdn_bytes: number };
 };
 
+export type MigrationSource = {
+    provider: "railway";
+    engine: "postgres" | "mysql" | "mongo" | "redis";
+    version: string;
+    size_bytes: number;
+    items: number;
+    items_label: string;
+    next_name: string;
+};
+
+export type MigrationJob = {
+    id: string;
+    name: string;
+    engine: string;
+    status: "running" | "done" | "failed";
+    phase: string;
+    percent: number;
+    detail: string | null;
+    error: string | null;
+    warnings: number;
+    database_id: string | null;
+};
 
 export type ScopeInfo = { id: string; label: string; description: string };
 

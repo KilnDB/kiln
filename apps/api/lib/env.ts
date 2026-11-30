@@ -45,4 +45,9 @@ export const env = {
     /\\n/g,
     "\n",
   ),
+  MAX_MIGRATION_BYTES: Number(process.env.MAX_MIGRATION_BYTES ?? 5 * 1024 ** 3), /* 5gb per migration */
+  CODEBERG_CLIENT_ID: process.env.CODEBERG_CLIENT_ID ?? "",
+  CODEBERG_CLIENT_SECRET: process.env.CODEBERG_CLIENT_SECRET ?? "",
+  CODEBERG_REDIRECT_URI: process.env.CODEBERG_REDIRECT_URI ?? "http://localhost:4000/auth/codeberg/callback",
+  CODEBERG_URL: (process.env.CODEBERG_URL ?? "https://codeberg.org").replace(/\/$/, ""),
 };

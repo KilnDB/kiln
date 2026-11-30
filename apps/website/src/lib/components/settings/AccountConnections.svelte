@@ -1,37 +1,85 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { ExternalLink, Plug } from "lucide-svelte";
-    import { api, type AccountInfo, type GithubStatus } from "#lib/api.ts";
-    import GitHub from "#lib/components/logos/GitHub.svelte";
+    import { API } from "#lib/auth.svelte.ts";
+    import { api, errMsg, type AccountInfo, type GithubStatus } from "#lib/api.ts";
+    import { confirmDialog } from "#lib/confirm.svelte.ts";
+    import ProviderLogo from "#lib/components/logos/ProviderLogo.svelte";
+    import { PROVIDERS } from "#lib/providers.ts";
 
-    let { account }: { account: AccountInfo } = $props();
+    let { account, onchange }: { account: AccountInfo; onchange: () => void } = $props();
 
     let github = $state<GithubStatus | null>(null);
+    let available = $state<string[]>([]);
+    let error = $state("");
 
     onMount(async () => {
         try {
+            available = (await api<{ providers: string[] }>("/auth/providers")).providers;
             github = await api<GithubStatus>("/github");
         } catch {}
     });
 
+    let rows = $derived(
+        PROVIDERS.map((p) => ({
+            ...p,
+            linked: account.identities.find((i) => i.provider === p.id) ?? null,
+        })).filter((p) => p.linked || (p.enabled && available.includes(p.id))),
+    );
+
     let installs = $derived(github?.installations ?? []);
+    let hasGithub = $derived(account.identities.some((i) => i.provider === "github"));
+    let canDisconnect = $derived(account.identities.length > 1);
+
+    async function disconnect(id: string, label: string) {
+        const ok = await confirmDialog({
+            title: `Disconnect ${label}?`,
+            message:
+                id === "github"
+                    ? "You won't be able to use your private GitHub repos until you connect it again."
+                    : "You can still log in with your other connection.",
+            confirmLabel: "Disconnect",
+            danger: true,
+        });
+        if (!ok) return;
+
+        error = "";
+        try {
+            await api(`/account/identities/${id}`, { method: "DELETE" });
+            onchange();
+        } catch (e) {
+            error = errMsg(e);
+        }
+    }
 </script>
 
 <section>
     <h2>Connections</h2>
-    <p class="sub">Accounts linked to Kiln.</p>
+    <p class="sub">Logins linked to this Kiln account. Any of them gets you in.</p>
+
+    {#if error}<div class="alert">{error}</div>{/if}
 
     <div class="card">
-        <div class="row">
-            <span class="ico"><GitHub size={20} /></span>
-            <span class="text">
-                <strong>GitHub – {account.username}</strong>
-                <small>Your login</small>
-            </span>
-            <span class="tag">Primary</span>
-        </div>
+        {#each rows as r (r.id)}
+            <div class="row">
+                <span class="ico"><ProviderLogo id={r.id} size={20} /></span>
+                <span class="text">
+                    <strong>{r.label}{r.linked ? ` – ${r.linked.username}` : ""}</strong>
+                    <small>{r.linked ? (r.id === account.primary_provider ? "Your profile comes from here" : "Connected") : "Not connected"}</small>
+                </span>
 
-        {#if github?.enabled}
+                {#if r.linked}
+                    {#if r.id === account.primary_provider}<span class="tag">Primary</span>{/if}
+                    {#if canDisconnect}
+                        <button class="btn danger sm" onclick={() => disconnect(r.id, r.label)}>Disconnect</button>
+                    {/if}
+                {:else}
+                    <a class="btn sm" href={`${API}/auth/${r.id}?link=1`}>Connect</a>
+                {/if}
+            </div>
+        {/each}
+
+        {#if hasGithub && github?.enabled}
             <div class="row">
                 <span class="ico"><Plug size={20} /></span>
                 <span class="text">

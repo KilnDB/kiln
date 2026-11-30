@@ -19,13 +19,20 @@ import {
   type RunnerApp,
 } from "../services/runner";
 import { encrypt, secretsEnabled } from "../services/secrets";
+import { randomToken } from "../auth/session";
+import { codebergEnabled } from "../auth/codeberg";
+import {
+  CodebergAccessError,
+  codebergToken,
+  getCodebergRepo,
+} from "../services/codeberg-repos";
 
 const MAX_ENV_VARS = 50;
 
 const APP_ID_RE = /^[a-f0-9]{16}$/;
 const NUM_RE = /^\d{1,18}$/;
 const REPO_RE =
-  /^https:\/\/github\.com\/([A-Za-z0-9_.-]{1,39})\/([A-Za-z0-9_.-]{1,100}?)(?:\.git)?\/?$/;
+  /^https:\/\/(github\.com|codeberg\.org)\/([A-Za-z0-9_.-]{1,39})\/([A-Za-z0-9_.-]{1,100}?)(?:\.git)?\/?$/;
 const REF_RE = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$/;
 const KEY_RE = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 
@@ -63,8 +70,8 @@ const shortHex = () =>
 function parseRepo(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const m = REPO_RE.exec(value.trim());
-  if (!m || /^\.+$/.test(m[1]!) || /^\.+$/.test(m[2]!)) return null;
-  return `https://github.com/${m[1]}/${m[2]}`;
+  if (!m || /^\.+$/.test(m[2]!) || /^\.+$/.test(m[3]!)) return null;
+  return `https://${m[1]}/${m[2]}/${m[3]}`;
 }
 
 async function makeSlug(name: string): Promise<string> {
@@ -93,6 +100,12 @@ function runnerErr(e: unknown) {
       409,
     );
   }
+  if (e instanceof CodebergAccessError) {
+    return err(
+      `${e.message}. On Create App, choose the Codeberg tab and press Connect Codeberg to reconnect.`,
+      409,
+    );
+  }
   if (e instanceof RunnerError) {
     console.error(`Runner answered ${e.status}: ${e.message}`);
     return err(e.message, e.status === 409 ? 409 : 502);
@@ -117,6 +130,8 @@ const view = (app: AppRow, st: RunnerApp | null, extra = false) => ({
   repo_ref: app.repo_ref,
   created_at: app.created_at,
   github: !!app.github_repo_id,
+  provider: app.provider,
+  codeberg: !!app.codeberg_repo_id,
   needs_github: !!app.github_repo_id && !app.github_installation_id,
   private: app.repo_private,
   auto_deploy: app.auto_deploy,
@@ -136,24 +151,57 @@ type Source = {
   repoUrl: string;
   ref: string | null;
   github?: { installationId: string; repoId: string; private: boolean };
+  codeberg?: { repoId: string; private: boolean };
 };
 
 async function resolveSource(
   userId: string,
   body: any,
 ): Promise<Source | Response> {
-  const rawRef = body?.ref ?? body?.github?.ref;
+  const rawRef = body?.ref ?? body?.github?.ref ?? body?.codeberg?.ref;
   const ref =
     rawRef === undefined || rawRef === null || rawRef === "" ? null : rawRef;
   if (ref !== null && (typeof ref !== "string" || !REF_RE.test(ref))) {
     return err("Invalid branch or tag name", 400);
   }
 
+  if (body?.codeberg) {
+    if (!codebergEnabled())
+      return err("Codeberg isn't set up on this server", 503);
+    const repoId = String(body.codeberg.repoId ?? "");
+    if (!NUM_RE.test(repoId)) return err("Invalid repository", 400);
+
+    try {
+      const token = await codebergToken(userId);
+      if (!token)
+        return err("Your Codeberg connection expired, reconnect it", 409);
+
+      const repo = await getCodebergRepo(token, repoId);
+      if (!repo)
+        return err("You don't have access to that repository on Codeberg", 403);
+
+      const repoUrl = parseRepo(repo.html_url);
+      if (!repoUrl)
+        return err("Kiln can only use repos hosted on codeberg.org", 400);
+
+      return {
+        repoUrl,
+        ref: ref ?? repo.default_branch,
+        codeberg: { repoId, private: repo.private },
+      };
+    } catch (e) {
+      if (e instanceof CodebergAccessError)
+        return err("Your Codeberg connection expired, reconnect it", 409);
+      console.error("Codeberg repo check failed:", e);
+      return err("Codeberg didn't respond", 502);
+    }
+  }
+
   if (!body?.github) {
     const repo = parseRepo(body?.repo);
     if (!repo)
       return err(
-        "Use a public GitHub repo URL like https://github.com/owner/repo",
+        "Use a public repo URL like https://github.com/owner/repo or https://codeberg.org/owner/repo",
         400,
       );
     return { repoUrl: repo, ref };
@@ -280,11 +328,16 @@ export const appsRoutes: Record<string, Handler> = {
     const id = newAppId();
     const slug = await makeSlug(name);
     const gh = source.github;
+    const cb = source.codeberg;
+    const onCodeberg = source.repoUrl.startsWith("https://codeberg.org/");
     const [app] = (await sql`
             INSERT INTO apps (id, user_id, name, slug, repo_url, repo_ref,
-                              github_installation_id, github_repo_id, repo_private, auto_deploy)
+                              github_installation_id, github_repo_id, repo_private, auto_deploy,
+                              provider, codeberg_repo_id, webhook_secret)
             VALUES (${id}, ${user.id}, ${name}, ${slug}, ${source.repoUrl}, ${source.ref},
-                    ${gh?.installationId ?? null}, ${gh?.repoId ?? null}, ${gh?.private ?? false}, ${!!gh})
+                    ${gh?.installationId ?? null}, ${gh?.repoId ?? null}, ${gh?.private ?? cb?.private ?? false},
+                    ${!!gh || onCodeberg}, ${onCodeberg ? "codeberg" : "github"}, ${cb?.repoId ?? null},
+                    ${onCodeberg ? encrypt(randomToken()) : null})
             RETURNING *
         `) as AppRow[];
 

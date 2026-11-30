@@ -56,15 +56,16 @@ function identity(req: Request, ip: string): string {
 }
 
 export function classify(method: string, path: string): Exclude<Category, "global"> | null {
-    if (path === "/health" || path === "/rate-limits" || path === "/hooks/github" || path.startsWith("/internal/")) {
+    if (path === "/health" || path === "/rate-limits" || path === "/hooks/github" || path.startsWith("/hooks/") || path.startsWith("/internal/")) {
         return null;
     }
 
-    if (path.startsWith("/auth/github") || path.startsWith("/beta/") || path.startsWith("/invites/")) return "auth";
+    if (path.startsWith("/auth/github") || path.startsWith("/auth/codeberg") || path.startsWith("/beta/") || path.startsWith("/invites/")) return "auth";
     if (/^\/github\/(install|connect|callback)$/.test(path)) return "auth";
 
     if (method === "POST" && path === "/images") return "upload";
     if (method === "POST" && /^\/(admin\/databases|db)\/[^/]+\/query$/.test(path)) return "query";
+    if (method === "POST" && (path === "/migrations" || path === "/migrations/inspect")) return "create";
     if (method === "POST" && (path === "/db/create" || path === "/apps" || /^\/apps\/[^/]+\/deploy$/.test(path))) {
         return "create";
     }
