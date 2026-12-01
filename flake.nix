@@ -14,6 +14,14 @@
           nodejs
           postgresql
           git
+          pkg-config
+          pixman
+          cairo
+          pango
+          libpng
+          libjpeg
+          giflib
+          librsvg
         ];
       };
     };
