@@ -1,0 +1,8 @@
+[kiln]
+port = 3000
+memory = "512m"
+cpu = 0.5
+
+[kiln.env]
+NODE_ENV = "production"
+LOG_LEVEL = "info"

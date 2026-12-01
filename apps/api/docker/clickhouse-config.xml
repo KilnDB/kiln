@@ -1,0 +1,14 @@
+<clickhouse>
+    <remote_url_allow_hosts>
+        <host>kiln.invalid</host>
+    </remote_url_allow_hosts>
+    <logger>
+        <level>warning</level>
+        <size>50M</size>
+        <count>2</count>
+    </logger>
+    <metric_log remove="1" />
+    <asynchronous_metric_log remove="1" />
+    <trace_log remove="1" />
+    <text_log remove="1" />
+</clickhouse>

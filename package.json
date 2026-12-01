@@ -1,0 +1,33 @@
+{
+  "name": "kiln",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "all": "bun run --parallel --filter './apps/{website,api,cdn,image-processor,runner}' dev",
+    "dev": "bun run all",
+    "dev:website": "bun run --filter './apps/website' dev",
+    "dev:api": "bun run --filter './apps/api' dev",
+    "dev:cdn": "bun run --filter './apps/cdn' dev",
+    "dev:image": "bun run --filter './apps/image-processor' dev",
+    "dev:runner": "bun run --filter './apps/runner' dev",
+    "build": "bun run --parallel --filter './apps/*' build",
+    "check": "bun run --parallel --filter './apps/*' check",
+    "typecheck": "bun run --parallel --filter './apps/*' typecheck",
+    "test": "bun test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "verify": "bun run format:check && bun run check && bun run typecheck && bun run test",
+    "clean": "rm -rf apps/*/dist apps/*/build apps/*/.svelte-kit",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f",
+    "docker:ps": "docker compose ps"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "@types/node": "^26.6.6",
+    "prettier": "^3.10.1"
+  }
+}

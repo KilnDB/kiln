@@ -3,10 +3,19 @@
   "module": "index.ts",
   "type": "module",
   "private": true,
+  "scripts": {
+    "dev": "bun run index.ts"
+  },
   "devDependencies": {
     "@types/bun": "latest"
   },
   "peerDependencies": {
     "typescript": "^5"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.18.0",
+    "ioredis": "^6.1.0",
+    "mongodb": "^7.7.0",
+    "mysql2": "^3.24.6"
   }
 }
