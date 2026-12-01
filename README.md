@@ -1,8 +1,6 @@
-<<<<<<< HEAD
 <p align="center">
   <img src="./images/kiln-design_nobg.png" alt="Kiln" width="140" />
 </p>
-=======
 
 <h1 align="center">kiln</h1>
 
