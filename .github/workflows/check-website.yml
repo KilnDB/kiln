@@ -3,11 +3,11 @@ name: Check Website
 on:
   push:
     paths:
-      - 'apps/website/**'
-      - '.github/workflows/check-website.yml'
+      - "apps/website/**"
+      - ".github/workflows/check-website.yml"
   pull_request:
     paths:
-      - 'apps/website/**'
+      - "apps/website/**"
   workflow_dispatch:
 
 jobs:

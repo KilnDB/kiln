@@ -3,11 +3,11 @@ name: Check Runner
 on:
   push:
     paths:
-      - 'apps/runner/**'
-      - '.github/workflows/check-runner.yml'
+      - "apps/runner/**"
+      - ".github/workflows/check-runner.yml"
   pull_request:
     paths:
-      - 'apps/runner/**'
+      - "apps/runner/**"
   workflow_dispatch:
 
 jobs:

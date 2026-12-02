@@ -3,11 +3,11 @@ name: Check Image Processor
 on:
   push:
     paths:
-      - 'apps/image-processor/**'
-      - '.github/workflows/check-image-processor.yml'
+      - "apps/image-processor/**"
+      - ".github/workflows/check-image-processor.yml"
   pull_request:
     paths:
-      - 'apps/image-processor/**'
+      - "apps/image-processor/**"
   workflow_dispatch:
 
 jobs:

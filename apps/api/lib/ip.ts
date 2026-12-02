@@ -5,20 +5,14 @@ type IpSource = {
   requestIP(req: Request): { address: string } | null;
 };
 
-export function getClientIp(
-  req: Request,
-  server: IpSource,
-): string | null {
+export function getClientIp(req: Request, server: IpSource): string | null {
   if (env.TRUST_PROXY) {
     // Cloudflare client IP
     const cfIp = req.headers.get("cf-connecting-ip")?.trim();
     if (cfIp && isIP(cfIp)) return cfIp;
 
     // Standard reverse proxy fallback
-    const forwarded = req.headers
-      .get("x-forwarded-for")
-      ?.split(",")[0]
-      ?.trim();
+    const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
 
     if (forwarded && isIP(forwarded)) return forwarded;
 

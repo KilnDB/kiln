@@ -58,7 +58,8 @@ export const tags = [
   },
   {
     name: "Usage",
-    description: "What your plan allows, what you've used, and your rate limits.",
+    description:
+      "What your plan allows, what you've used, and your rate limits.",
   },
   {
     name: "Databases",
@@ -430,7 +431,10 @@ export const operations: Operation[] = [
       "Ends every session, including this one, and forgets your stored GitHub token. API keys keep working.",
     auth: "session",
     noTry: true,
-    responses: [{ status: 204, description: "Signed out of every device" }, R401],
+    responses: [
+      { status: 204, description: "Signed out of every device" },
+      R401,
+    ],
   },
   {
     id: "apikeys-list",
@@ -506,7 +510,9 @@ export const operations: Operation[] = [
       {
         status: 400,
         description: "Missing name or scope, or too many keys",
-        example: { error: "Pick at least one scope: user:dbs, user:apps, user:cdn" },
+        example: {
+          error: "Pick at least one scope: user:dbs, user:apps, user:cdn",
+        },
       },
       R401,
     ],
@@ -1004,7 +1010,12 @@ export const operations: Operation[] = [
     noTry: true,
     parameters: [
       idParam,
-      { name: "inviteId", in: "path", description: "Invite id", example: "a1b2c3d4" },
+      {
+        name: "inviteId",
+        in: "path",
+        description: "Invite id",
+        example: "a1b2c3d4",
+      },
     ],
     responses: [{ status: 204, description: "Revoked" }, R404, R401],
   },
@@ -1023,7 +1034,12 @@ export const operations: Operation[] = [
     noTry: true,
     parameters: [
       idParam,
-      { name: "userId", in: "path", description: "The person's user id", example: "7" },
+      {
+        name: "userId",
+        in: "path",
+        description: "The person's user id",
+        example: "7",
+      },
     ],
     body: {
       contentType: "application/json",
@@ -1061,7 +1077,12 @@ export const operations: Operation[] = [
     noTry: true,
     parameters: [
       idParam,
-      { name: "userId", in: "path", description: "User id, or `me`", example: "me" },
+      {
+        name: "userId",
+        in: "path",
+        description: "User id, or `me`",
+        example: "me",
+      },
     ],
     responses: [{ status: 204, description: "Removed" }, R404, R401],
   },
@@ -1075,7 +1096,12 @@ export const operations: Operation[] = [
       "What an invite link is for, so you can see it before accepting. No login needed.",
     auth: "none",
     parameters: [
-      { name: "token", in: "path", description: "The invite token from the link", example: "kilninv_…" },
+      {
+        name: "token",
+        in: "path",
+        description: "The invite token from the link",
+        example: "kilninv_…",
+      },
     ],
     responses: [
       {
@@ -1111,7 +1137,12 @@ export const operations: Operation[] = [
     scope: "user:dbs",
     noTry: true,
     parameters: [
-      { name: "token", in: "path", description: "The invite token from the link", example: "kilninv_…" },
+      {
+        name: "token",
+        in: "path",
+        description: "The invite token from the link",
+        example: "kilninv_…",
+      },
     ],
     responses: [
       {
@@ -1204,7 +1235,12 @@ export const operations: Operation[] = [
     noTry: true,
     parameters: [
       idParam,
-      { name: "keyId", in: "path", description: "Key id", example: "a1b2c3d4e5f6" },
+      {
+        name: "keyId",
+        in: "path",
+        description: "Key id",
+        example: "a1b2c3d4e5f6",
+      },
     ],
     responses: [{ status: 204, description: "Deleted" }, R404, R401],
   },
@@ -1249,7 +1285,9 @@ export const operations: Operation[] = [
       examples: [
         {
           name: "Two sites",
-          value: { origins: ["https://itsbr0dyy.dev", "http://localhost:3000"] },
+          value: {
+            origins: ["https://itsbr0dyy.dev", "http://localhost:3000"],
+          },
         },
       ],
     },
@@ -1257,7 +1295,9 @@ export const operations: Operation[] = [
       {
         status: 200,
         description: "Saved",
-        example: { origins: ["https://itsbr0dyy.dev", "http://localhost:3000"] },
+        example: {
+          origins: ["https://itsbr0dyy.dev", "http://localhost:3000"],
+        },
       },
       {
         status: 400,
@@ -1285,7 +1325,9 @@ export const operations: Operation[] = [
       {
         status: 200,
         description: "The webhook, or null",
-        example: { webhook: { preview: "discord.com/api/webhooks/1234…/••••" } },
+        example: {
+          webhook: { preview: "discord.com/api/webhooks/1234…/••••" },
+        },
       },
       R404,
       R401,
@@ -1318,7 +1360,9 @@ export const operations: Operation[] = [
       {
         status: 200,
         description: "Saved",
-        example: { webhook: { preview: "discord.com/api/webhooks/1234…/••••" } },
+        example: {
+          webhook: { preview: "discord.com/api/webhooks/1234…/••••" },
+        },
       },
       {
         status: 400,
@@ -1385,7 +1429,9 @@ export const operations: Operation[] = [
       examples: [
         {
           name: "PostgreSQL",
-          value: { url: "postgresql://postgres:PASSWORD@host.proxy.rlwy.net:12345/railway" },
+          value: {
+            url: "postgresql://postgres:PASSWORD@host.proxy.rlwy.net:12345/railway",
+          },
         },
       ],
     },
@@ -1438,7 +1484,9 @@ export const operations: Operation[] = [
       examples: [
         {
           name: "PostgreSQL",
-          value: { url: "postgresql://postgres:PASSWORD@host.proxy.rlwy.net:12345/railway" },
+          value: {
+            url: "postgresql://postgres:PASSWORD@host.proxy.rlwy.net:12345/railway",
+          },
         },
       ],
     },
@@ -1446,7 +1494,8 @@ export const operations: Operation[] = [
       { status: 202, description: "Started", example: { migration } },
       {
         status: 409,
-        description: "You already have a migration running, or you're at your limit",
+        description:
+          "You already have a migration running, or you're at your limit",
         example: {
           error: "You already have a migration running, wait for it to finish",
           detail: "run",
@@ -1549,7 +1598,11 @@ export const operations: Operation[] = [
         },
         {
           name: "Public Codeberg repo",
-          value: { name: "my-bot", repo: "https://codeberg.org/you/your-app", ref: "main" },
+          value: {
+            name: "my-bot",
+            repo: "https://codeberg.org/you/your-app",
+            ref: "main",
+          },
         },
         {
           name: "Connected GitHub",
@@ -1565,7 +1618,11 @@ export const operations: Operation[] = [
       ],
     },
     responses: [
-      { status: 201, description: "Created and deploying", example: { app: appDetail } },
+      {
+        status: 201,
+        description: "Created and deploying",
+        example: { app: appDetail },
+      },
       {
         status: 400,
         description: "Invalid name or repo, or you're at your limit",
@@ -1576,7 +1633,8 @@ export const operations: Operation[] = [
       },
       {
         status: 409,
-        description: "Name taken, or your GitHub or Codeberg connection expired",
+        description:
+          "Name taken, or your GitHub or Codeberg connection expired",
         example: { error: "Your Codeberg connection expired, reconnect it" },
       },
       R429,
@@ -1625,7 +1683,8 @@ export const operations: Operation[] = [
         status: 400,
         description: "Not available for this app",
         example: {
-          error: "Auto-deploy needs a repo linked through GitHub or hosted on Codeberg",
+          error:
+            "Auto-deploy needs a repo linked through GitHub or hosted on Codeberg",
         },
       },
       R404,
@@ -1698,12 +1757,19 @@ export const operations: Operation[] = [
     path: "/apps/{id}/stop",
     tag: "Apps",
     summary: "Stop",
-    description: needs("user:apps", "Stops the container. Its data and settings are kept."),
+    description: needs(
+      "user:apps",
+      "Stops the container. Its data and settings are kept.",
+    ),
     auth: "any",
     scope: "user:apps",
     parameters: [appIdParam],
     responses: [
-      { status: 200, description: "Stopped", example: { app: { ...app, status: "stopped" } } },
+      {
+        status: 200,
+        description: "Stopped",
+        example: { app: { ...app, status: "stopped" } },
+      },
       R404,
       R401,
     ],
@@ -1738,7 +1804,12 @@ export const operations: Operation[] = [
     scope: "user:apps",
     parameters: [
       appIdParam,
-      { name: "type", in: "query", description: "build or run", example: "run" },
+      {
+        name: "type",
+        in: "query",
+        description: "build or run",
+        example: "run",
+      },
     ],
     responses: [
       {
@@ -1791,7 +1862,10 @@ export const operations: Operation[] = [
       examples: [
         {
           name: "Set and remove",
-          value: { set: { DATABASE_URL: "postgres://…" }, remove: ["OLD_TOKEN"] },
+          value: {
+            set: { DATABASE_URL: "postgres://…" },
+            remove: ["OLD_TOKEN"],
+          },
         },
       ],
     },
@@ -1902,7 +1976,11 @@ export const operations: Operation[] = [
           enabled: true,
           target: "my-bot.kilndb.com",
           domains: [
-            { id: "a1b2c3d4e5f6", domain: "app.example.com", status: "pending" },
+            {
+              id: "a1b2c3d4e5f6",
+              domain: "app.example.com",
+              status: "pending",
+            },
           ],
         },
       },
@@ -1932,7 +2010,11 @@ export const operations: Operation[] = [
         status: 201,
         description: "Added, waiting for DNS",
         example: {
-          domain: { id: "a1b2c3d4e5f6", domain: "app.example.com", status: "pending" },
+          domain: {
+            id: "a1b2c3d4e5f6",
+            domain: "app.example.com",
+            status: "pending",
+          },
         },
       },
       {
@@ -1958,7 +2040,12 @@ export const operations: Operation[] = [
     scope: "user:apps",
     parameters: [
       appIdParam,
-      { name: "domainId", in: "path", description: "Domain id", example: "a1b2c3d4e5f6" },
+      {
+        name: "domainId",
+        in: "path",
+        description: "Domain id",
+        example: "a1b2c3d4e5f6",
+      },
     ],
     responses: [
       {
@@ -1966,7 +2053,11 @@ export const operations: Operation[] = [
         description: "The domains again",
         example: {
           domains: [
-            { id: "a1b2c3d4e5f6", domain: "app.example.com", status: "pending" },
+            {
+              id: "a1b2c3d4e5f6",
+              domain: "app.example.com",
+              status: "pending",
+            },
           ],
         },
       },
@@ -1986,7 +2077,12 @@ export const operations: Operation[] = [
     noTry: true,
     parameters: [
       appIdParam,
-      { name: "domainId", in: "path", description: "Domain id", example: "a1b2c3d4e5f6" },
+      {
+        name: "domainId",
+        in: "path",
+        description: "Domain id",
+        example: "a1b2c3d4e5f6",
+      },
     ],
     responses: [{ status: 204, description: "Removed" }, R404, R401],
   },
@@ -2055,7 +2151,13 @@ export const operations: Operation[] = [
     auth: "any",
     scope: "user:apps",
     parameters: [
-      { name: "installation", in: "query", description: "Installation id from GET /github", required: true, example: "123" },
+      {
+        name: "installation",
+        in: "query",
+        description: "Installation id from GET /github",
+        required: true,
+        example: "123",
+      },
       { name: "q", in: "query", description: "Filter by name", example: "bot" },
     ],
     responses: [
@@ -2083,7 +2185,12 @@ export const operations: Operation[] = [
     scope: "user:apps",
     noTry: true,
     parameters: [
-      { name: "id", in: "path", description: "Installation id", example: "123" },
+      {
+        name: "id",
+        in: "path",
+        description: "Installation id",
+        example: "123",
+      },
     ],
     responses: [{ status: 204, description: "Removed" }, R404, R401],
   },
@@ -2133,7 +2240,9 @@ export const operations: Operation[] = [
         status: 200,
         description: "The repos",
         example: {
-          repos: [{ ...repo, id: 789, html_url: "https://codeberg.org/you/your-app" }],
+          repos: [
+            { ...repo, id: 789, html_url: "https://codeberg.org/you/your-app" },
+          ],
         },
       },
       {
@@ -2178,7 +2287,11 @@ export const operations: Operation[] = [
         description: "The list",
         example: {
           types: [
-            { kind: "image", extensions: ["png", "jpg", "webp"], max_bytes: 10485760 },
+            {
+              kind: "image",
+              extensions: ["png", "jpg", "webp"],
+              max_bytes: 10485760,
+            },
           ],
         },
       },

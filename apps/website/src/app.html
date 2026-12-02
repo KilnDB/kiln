@@ -45,10 +45,13 @@
     <div style="display: contents">%sveltekit.body%</div>
   </body>
   <script>
-      try {
-          var choice = localStorage.getItem("kiln_theme") || "dark";
-          var light = choice === "light" || (choice === "system" && matchMedia("(prefers-color-scheme: light)").matches);
-          document.documentElement.dataset.theme = light ? "light" : "dark";
-      } catch (e) {}
+    try {
+      var choice = localStorage.getItem("kiln_theme") || "dark";
+      var light =
+        choice === "light" ||
+        (choice === "system" &&
+          matchMedia("(prefers-color-scheme: light)").matches);
+      document.documentElement.dataset.theme = light ? "light" : "dark";
+    } catch (e) {}
   </script>
 </html>

@@ -784,7 +784,7 @@ const raw: Policy[] = [
               "Give each API key only the scopes it needs, and make a separate key for each tool or script.",
               "Don't put a key in a public web page unless you're fine with everyone using it. A database key can run any query on its database, so keep it in server code where you can.",
               "Share databases only with people you trust, since members can see the password.",
-              "When you use the GitHub App, choose \"Only select repositories\" and pick just the repos Kiln needs.",
+              'When you use the GitHub App, choose "Only select repositories" and pick just the repos Kiln needs.',
               "Keep your own backups. We don't make any.",
               "Keep your apps' own code and dependencies up to date. We secure the platform, not what you run on it.",
             ],

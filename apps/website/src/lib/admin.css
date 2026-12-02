@@ -1,63 +1,63 @@
 .dash.admin {
-    --admin: #ff6b61;
-    --admin-soft: rgba(255, 107, 97, 0.14);
-    min-height: calc(100vh - var(--nav-h, 58px));
+  --admin: #ff6b61;
+  --admin-soft: rgba(255, 107, 97, 0.14);
+  min-height: calc(100vh - var(--nav-h, 58px));
 }
 
 .admin .boot {
-    padding: 4rem 1.5rem;
-    color: var(--muted);
-    font-family: var(--font-display);
-    font-size: 1.8rem;
-    text-align: center;
+  padding: 4rem 1.5rem;
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  text-align: center;
 }
 
 .admin .card {
-    padding: 1.1rem 1.25rem;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    background: var(--card);
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
 }
 
 .admin a.card {
-    display: block;
-    color: inherit;
-    text-decoration: none;
-    transition: border-color 0.15s;
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s;
 }
 
 .admin a.card:hover {
-    border-color: var(--accent-2);
+  border-color: var(--accent-2);
 }
 
 .admin .section-title {
-    margin: 2rem 0 0.9rem;
-    font-size: 1.15rem;
-    font-weight: 700;
+  margin: 2rem 0 0.9rem;
+  font-size: 1.15rem;
+  font-weight: 700;
 }
 
 .admin .grid-auto {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
 }
 
 .admin .chip {
-    display: inline-block;
-    padding: 0.1rem 0.7rem;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    color: var(--muted);
-    font-size: 0.8rem;
-    font-weight: 600;
+  display: inline-block;
+  padding: 0.1rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .admin .chip.red {
-    border-color: rgba(255, 107, 97, 0.5);
-    background: var(--admin-soft);
-    color: var(--admin);
+  border-color: rgba(255, 107, 97, 0.5);
+  background: var(--admin-soft);
+  color: var(--admin);
 }
 
 .admin .muted {
-    color: var(--muted);
+  color: var(--muted);
 }

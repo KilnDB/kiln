@@ -306,7 +306,7 @@ export async function migrate() {
 
   await sql`CREATE INDEX IF NOT EXISTS apps_github_repo_idx ON apps (github_repo_id)`;
 
-    await sql`
+  await sql`
         CREATE TABLE IF NOT EXISTS api_keys (
             user_id       BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
             key_hash      TEXT UNIQUE NOT NULL,
@@ -316,23 +316,23 @@ export async function migrate() {
         )
     `;
 
-    await sql`ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS id TEXT`;
-    await sql`ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS name TEXT NOT NULL DEFAULT 'Default'`;
-    await sql`
+  await sql`ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS id TEXT`;
+  await sql`ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS name TEXT NOT NULL DEFAULT 'Default'`;
+  await sql`
         ALTER TABLE api_keys
             ADD COLUMN IF NOT EXISTS scopes TEXT NOT NULL DEFAULT 'user:dbs,user:apps,user:cdn'
     `;
-    await sql`
+  await sql`
         UPDATE api_keys
         SET id = substr(md5(random()::text || clock_timestamp()::text || key_hash), 1, 12)
         WHERE id IS NULL
     `;
-    await sql`ALTER TABLE api_keys DROP CONSTRAINT IF EXISTS api_keys_pkey`;
-    await sql`ALTER TABLE api_keys ALTER COLUMN id SET NOT NULL`;
-    await sql`CREATE UNIQUE INDEX IF NOT EXISTS api_keys_id_idx ON api_keys (id)`;
-    await sql`CREATE INDEX IF NOT EXISTS api_keys_user_idx ON api_keys (user_id)`;
+  await sql`ALTER TABLE api_keys DROP CONSTRAINT IF EXISTS api_keys_pkey`;
+  await sql`ALTER TABLE api_keys ALTER COLUMN id SET NOT NULL`;
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS api_keys_id_idx ON api_keys (id)`;
+  await sql`CREATE INDEX IF NOT EXISTS api_keys_user_idx ON api_keys (user_id)`;
 
-    await sql`
+  await sql`
         CREATE TABLE IF NOT EXISTS migrations (
             id           TEXT PRIMARY KEY,
             user_id      BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -350,12 +350,12 @@ export async function migrate() {
         )
     `;
 
-    await sql`CREATE INDEX IF NOT EXISTS migrations_user_idx ON migrations (user_id, created_at DESC)`;
+  await sql`CREATE INDEX IF NOT EXISTS migrations_user_idx ON migrations (user_id, created_at DESC)`;
 
-    await sql`ALTER TABLE users ALTER COLUMN github_id DROP NOT NULL`;
-    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS primary_provider TEXT NOT NULL DEFAULT 'github'`;
+  await sql`ALTER TABLE users ALTER COLUMN github_id DROP NOT NULL`;
+  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS primary_provider TEXT NOT NULL DEFAULT 'github'`;
 
-    await sql`
+  await sql`
         CREATE TABLE IF NOT EXISTS identities (
             provider     TEXT NOT NULL,
             provider_id  TEXT NOT NULL,
@@ -367,15 +367,15 @@ export async function migrate() {
             PRIMARY KEY (provider, provider_id)
         )
     `;
-    await sql`CREATE INDEX IF NOT EXISTS identities_user_idx ON identities (user_id)`;
+  await sql`CREATE INDEX IF NOT EXISTS identities_user_idx ON identities (user_id)`;
 
-    await sql`
+  await sql`
         INSERT INTO identities (provider, provider_id, user_id, username, email, avatar_url)
         SELECT 'github', github_id::text, id, username, email, avatar_url FROM users WHERE github_id IS NOT NULL
         ON CONFLICT DO NOTHING
     `;
 
-    await sql`
+  await sql`
         CREATE TABLE IF NOT EXISTS codeberg_tokens (
             user_id        BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
             access_token   TEXT NOT NULL,
@@ -384,15 +384,15 @@ export async function migrate() {
         )
     `;
 
-    await sql`
+  await sql`
         ALTER TABLE apps
             ADD COLUMN IF NOT EXISTS provider TEXT NOT NULL DEFAULT 'github',
             ADD COLUMN IF NOT EXISTS codeberg_repo_id BIGINT,
             ADD COLUMN IF NOT EXISTS webhook_secret TEXT
     `;
-    await sql`CREATE INDEX IF NOT EXISTS apps_codeberg_repo_idx ON apps (codeberg_repo_id)`;
+  await sql`CREATE INDEX IF NOT EXISTS apps_codeberg_repo_idx ON apps (codeberg_repo_id)`;
 
-    await sql`
+  await sql`
         CREATE TABLE IF NOT EXISTS email_log (
             id           BIGSERIAL PRIMARY KEY,
             user_id      BIGINT REFERENCES users(id) ON DELETE CASCADE,
@@ -404,5 +404,5 @@ export async function migrate() {
             created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
         )
     `;
-    await sql`CREATE INDEX IF NOT EXISTS email_log_user_idx ON email_log (user_id, kind)`;
+  await sql`CREATE INDEX IF NOT EXISTS email_log_user_idx ON email_log (user_id, kind)`;
 }

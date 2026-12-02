@@ -1,5 +1,5 @@
 export const HEROES = {
-    welcome: { headline: "Welcome!", subline: "your account is ready" },
+  welcome: { headline: "Welcome!", subline: "your account is ready" },
 } as const;
 
 export type HeroId = keyof typeof HEROES;

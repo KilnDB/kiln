@@ -246,7 +246,10 @@ export const guides: Guide[] = [
                 "`user:apps`",
                 "Apps (`/apps…`), their settings and domains, and the GitHub and Codeberg repo lists",
               ],
-              ["`user:cdn`", "CDN files: uploading, listing and deleting (`/images…`)"],
+              [
+                "`user:cdn`",
+                "CDN files: uploading, listing and deleting (`/images…`)",
+              ],
             ],
           },
           {
@@ -614,7 +617,11 @@ const data = await res.json();`,
                 "Every database's collections, documents and indexes",
                 "Views and collection settings like validators",
               ],
-              ["Redis", "Every key, with its expiry", "Keys a different Redis version can't restore"],
+              [
+                "Redis",
+                "Every key, with its expiry",
+                "Keys a different Redis version can't restore",
+              ],
             ],
           },
           {

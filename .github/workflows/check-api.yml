@@ -3,11 +3,11 @@ name: Check API
 on:
   push:
     paths:
-      - 'apps/api/**'
-      - '.github/workflows/check-api.yml'
+      - "apps/api/**"
+      - ".github/workflows/check-api.yml"
   pull_request:
     paths:
-      - 'apps/api/**'
+      - "apps/api/**"
   workflow_dispatch:
 
 jobs:

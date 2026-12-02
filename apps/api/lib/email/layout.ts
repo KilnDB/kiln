@@ -5,25 +5,31 @@ import { C, esc } from "./theme";
 import { iconVersion } from "./icons";
 
 export type Built = {
-    subject: string;
-    html: string;
-    text: string;
-    hero: { id: HeroId; url: string } | null;
+  subject: string;
+  html: string;
+  text: string;
+  hero: { id: HeroId; url: string } | null;
 };
 
-const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const FONT =
+  "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
-export const assetBase = () => (env.EMAIL_ASSET_URL || new URL(env.GITHUB_REDIRECT_URI).origin).replace(/\/$/, "");
+export const assetBase = () =>
+  (env.EMAIL_ASSET_URL || new URL(env.GITHUB_REDIRECT_URI).origin).replace(
+    /\/$/,
+    "",
+  );
 
 export const para = (html: string, top = 20) => `
           <tr>
             <td style="padding:${top}px 32px 8px;text-align:center;color:${C.muted};font-size:16px;line-height:1.6;">${html}</td>
           </tr>`;
 
-export const strong = (text: string) => `<strong style="color:${C.fg};">${esc(text)}</strong>`;
+export const strong = (text: string) =>
+  `<strong style="color:${C.fg};">${esc(text)}</strong>`;
 
 export const link = (href: string, label: string) =>
-    `<a href="${esc(href)}" style="color:${C.accent};">${esc(label)}</a>`;
+  `<a href="${esc(href)}" style="color:${C.accent};">${esc(label)}</a>`;
 
 export const perks = (rows: { value: string; label: string }[]) => `
           <tr>
@@ -31,11 +37,11 @@ export const perks = (rows: { value: string; label: string }[]) => `
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:2px solid ${C.line};border-radius:14px;">
                 <tr><td style="padding:10px 18px;">
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows
-                      .map(
-                          (p) => `
+                    .map(
+                      (p) => `
                     <tr><td style="padding:6px 0;color:${C.muted};font-size:16px;line-height:1.4;">${strong(p.value)} ${esc(p.label)}</td></tr>`,
-                      )
-                      .join("")}
+                    )
+                    .join("")}
                   </table>
                 </td></tr>
               </table>
@@ -63,26 +69,28 @@ export const small = (html: string) => `
           </tr>`;
 
 export type ComposeOptions = {
-    subject: string;
-    preheader: string;
-    hero: HeroId;
-    blocks: string[];
-    text: string;
-    below?: string;
+  subject: string;
+  preheader: string;
+  hero: HeroId;
+  blocks: string[];
+  text: string;
+  below?: string;
 };
 
 export function compose(o: ComposeOptions): Built {
-    const { headline, subline } = HEROES[o.hero];
-    const url = heroReady() ? `${assetBase()}/email/hero/${o.hero}.png?v=${heroVersion(o.hero)}` : null;
+  const { headline, subline } = HEROES[o.hero];
+  const url = heroReady()
+    ? `${assetBase()}/email/hero/${o.hero}.png?v=${heroVersion(o.hero)}`
+    : null;
 
-    const header = url
-        ? `<img src="${esc(url)}" width="600" alt="${esc(headline)}. ${esc(subline)}" style="display:block;width:100%;max-width:600px;height:auto;border:0;">`
-        : `<div style="padding:44px 32px 8px;text-align:center;">
+  const header = url
+    ? `<img src="${esc(url)}" width="600" alt="${esc(headline)}. ${esc(subline)}" style="display:block;width:100%;max-width:600px;height:auto;border:0;">`
+    : `<div style="padding:44px 32px 8px;text-align:center;">
              <div style="color:${C.fg};font-size:40px;font-weight:700;line-height:1.1;">${esc(headline)}</div>
              <div style="margin-top:10px;color:${C.accent};font-size:18px;">${esc(subline)}</div>
            </div>`;
 
-    const html = `<!doctype html>
+  const html = `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -100,10 +108,10 @@ export function compose(o: ComposeOptions): Built {
                style="width:100%;max-width:600px;background:${C.card};border:2px solid ${C.accent2};border-radius:24px;overflow:hidden;font-family:${FONT};">
           <tr><td style="padding:0;">${header}</td></tr>${o.blocks.join("")}
         </table>${
-            o.below
-                ? `
+          o.below
+            ? `
         <p style="margin:16px 0 0;color:#71717a;font-size:12px;line-height:1.5;font-family:Helvetica,Arial,sans-serif;">${o.below}</p>`
-                : ""
+            : ""
         }
       </td>
     </tr>
@@ -111,5 +119,10 @@ export function compose(o: ComposeOptions): Built {
 </body>
 </html>`;
 
-    return { subject: o.subject, html, text: o.text, hero: url ? { id: o.hero, url } : null };
+  return {
+    subject: o.subject,
+    html,
+    text: o.text,
+    hero: url ? { id: o.hero, url } : null,
+  };
 }

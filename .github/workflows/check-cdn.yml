@@ -3,11 +3,11 @@ name: Check CDN
 on:
   push:
     paths:
-      - 'apps/cdn/**'
-      - '.github/workflows/check-cdn.yml'
+      - "apps/cdn/**"
+      - ".github/workflows/check-cdn.yml"
   pull_request:
     paths:
-      - 'apps/cdn/**'
+      - "apps/cdn/**"
   workflow_dispatch:
 
 jobs:

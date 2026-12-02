@@ -20,25 +20,29 @@ export type Db = {
 };
 
 export type CodebergStatus = {
-    enabled: boolean;
-    connectUrl?: string;
-    account?: string | null;
-    connected?: boolean;
+  enabled: boolean;
+  connectUrl?: string;
+  account?: string | null;
+  connected?: boolean;
 };
 
 export type CodebergRepo = GithubRepo;
 
 export type AccountInfo = {
+  username: string;
+  name: string | null;
+  email: string | null;
+  avatar_url: string | null;
+  role: string | null;
+  github_id: string;
+  created_at: string;
+  sessions: number;
+  primary_provider: "github" | "codeberg";
+  identities: {
+    provider: "github" | "codeberg";
     username: string;
-    name: string | null;
-    email: string | null;
-    avatar_url: string | null;
-    role: string | null;
-    github_id: string;
-    created_at: string;
-    sessions: number;
-    primary_provider: "github" | "codeberg";
-    identities: { provider: "github" | "codeberg"; username: string; linked_at: string }[];
+    linked_at: string;
+  }[];
 };
 
 export type AdminUser = {
@@ -122,37 +126,37 @@ export type UsageInfo = {
 };
 
 export type MigrationSource = {
-    provider: "railway";
-    engine: "postgres" | "mysql" | "mongo" | "redis";
-    version: string;
-    size_bytes: number;
-    items: number;
-    items_label: string;
-    next_name: string;
+  provider: "railway";
+  engine: "postgres" | "mysql" | "mongo" | "redis";
+  version: string;
+  size_bytes: number;
+  items: number;
+  items_label: string;
+  next_name: string;
 };
 
 export type MigrationJob = {
-    id: string;
-    name: string;
-    engine: string;
-    status: "running" | "done" | "failed";
-    phase: string;
-    percent: number;
-    detail: string | null;
-    error: string | null;
-    warnings: number;
-    database_id: string | null;
+  id: string;
+  name: string;
+  engine: string;
+  status: "running" | "done" | "failed";
+  phase: string;
+  percent: number;
+  detail: string | null;
+  error: string | null;
+  warnings: number;
+  database_id: string | null;
 };
 
 export type ScopeInfo = { id: string; label: string; description: string };
 
 export type ApiKeyInfo = {
-    id: string;
-    name: string;
-    prefix: string;
-    scopes: string[];
-    created_at: string;
-    last_used_at: string | null;
+  id: string;
+  name: string;
+  prefix: string;
+  scopes: string[];
+  created_at: string;
+  last_used_at: string | null;
 };
 
 export class ApiError extends Error {
