@@ -33,6 +33,7 @@ import { ScopeError, scopeResponse } from "./lib/auth/scopes";
 import { migrationRoutes } from "./lib/routes/migrations";
 import { failInterruptedMigrations } from "./lib/services/migrations";
 import { codebergRoutes } from "./lib/routes/codeberg";
+import { emailAssetRoutes } from "./lib/routes/emailassets";
 
 const routes: Record<string, Handler> = {
   "GET /health": () => Response.json({ ok: true }),
@@ -58,6 +59,7 @@ const routes: Record<string, Handler> = {
   ...rateLimitRoutes,
   ...migrationRoutes,
   ...codebergRoutes,
+  ...emailAssetRoutes,
 };
 
 const match = createRouter(routes);

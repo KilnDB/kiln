@@ -56,7 +56,7 @@ function identity(req: Request, ip: string): string {
 }
 
 export function classify(method: string, path: string): Exclude<Category, "global"> | null {
-    if (path === "/health" || path === "/rate-limits" || path === "/hooks/github" || path.startsWith("/hooks/") || path.startsWith("/internal/")) {
+    if (path === "/health" || path === "/rate-limits" || path === "/hooks/github" || path.startsWith("/hooks/") || path.startsWith("/email/") || path.startsWith("/internal/")) {
         return null;
     }
 

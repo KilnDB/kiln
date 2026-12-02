@@ -391,4 +391,18 @@ export async function migrate() {
             ADD COLUMN IF NOT EXISTS webhook_secret TEXT
     `;
     await sql`CREATE INDEX IF NOT EXISTS apps_codeberg_repo_idx ON apps (codeberg_repo_id)`;
+
+    await sql`
+        CREATE TABLE IF NOT EXISTS email_log (
+            id           BIGSERIAL PRIMARY KEY,
+            user_id      BIGINT REFERENCES users(id) ON DELETE CASCADE,
+            kind         TEXT NOT NULL,
+            recipient    TEXT NOT NULL,
+            status       TEXT NOT NULL,
+            provider_id  TEXT,
+            error        TEXT,
+            created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+    `;
+    await sql`CREATE INDEX IF NOT EXISTS email_log_user_idx ON email_log (user_id, kind)`;
 }

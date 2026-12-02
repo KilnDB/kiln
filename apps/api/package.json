@@ -14,8 +14,10 @@
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
+    "@resvg/resvg-js": "^2.6.2",
     "ioredis": "^6.1.0",
     "mongodb": "^7.7.0",
-    "mysql2": "^3.24.6"
+    "mysql2": "^3.24.6",
+    "resend": "^6.41.0"
   }
 }

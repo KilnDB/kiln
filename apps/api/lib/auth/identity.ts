@@ -14,7 +14,7 @@ async function userById(id: string): Promise<User> {
 
 const isDuplicate = (e: unknown) => String((e as { code?: unknown })?.code) === "23505";
 
-export async function loginWith(p: Profile): Promise<User> {
+export async function loginWith(p: Profile): Promise<{ user: User; created: boolean }> {
     for (let attempt = 0; attempt < 2; attempt++) {
         const [found] = await sql`
             SELECT user_id FROM identities WHERE provider = ${p.provider} AND provider_id = ${p.id}
@@ -33,7 +33,7 @@ export async function loginWith(p: Profile): Promise<User> {
                 SET username = ${p.login}, name = ${p.name}, email = ${p.email}, avatar_url = ${p.avatar_url}, updated_at = now()
                 WHERE id = ${userId} AND primary_provider = ${p.provider}
             `;
-            return userById(userId);
+            return { user: await userById(userId), created: false };
         }
 
         try {
@@ -50,7 +50,7 @@ export async function loginWith(p: Profile): Promise<User> {
                 `;
                 return String(created.id);
             });
-            return userById(id);
+            return { user: await userById(id), created: true };
         } catch (e) {
             if (!isDuplicate(e)) throw e;
         }

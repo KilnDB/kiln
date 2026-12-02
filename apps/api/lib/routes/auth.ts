@@ -26,6 +26,7 @@ import {
 import { describeAgent, logActivity } from "../services/activity";
 import { BETA_COOKIE, betaCookie, redeemBetaInvite } from "../services/beta";
 import { saveCodebergToken } from "../services/codeberg-repos";
+import { sendWelcomeEmail } from "../email";
 
 type Mode = "login" | "link" | "repos";
 
@@ -103,7 +104,7 @@ async function finish(provider: Provider, req: Request, url: URL, ctx: RequestCo
             return redirect(settingsUrl(`linked=${provider}`), [clearStateCookie()]);
         }
 
-        const user = await loginWith(profile);
+        const { user, created } = await loginWith(profile);
         const sessionToken = await createSession(user.id);
 
         await logAuthEvent("login", req, ctx.ip, user.id);
@@ -113,6 +114,8 @@ async function finish(provider: Provider, req: Request, url: URL, ctx: RequestCo
             detail: { ...describeAgent(req.headers.get("user-agent")), via: provider },
             notify: true,
         });
+
+        if (created) void sendWelcomeEmail(user, provider);
 
         const cookies = [sessionCookie(sessionToken), clearStateCookie()];
         let destination = env.FRONTEND_URL;
