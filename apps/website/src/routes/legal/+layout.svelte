@@ -10,13 +10,13 @@
 </svelte:head>
 
 <div class="dash legal">
-    <header class="top">
+    <!-- <header class="top">
         <a class="brand" href="/">kiln</a>
         <nav>
             <a href="/docs">Docs</a>
             <a href="/">Home</a>
         </nav>
-    </header>
+    </header> -->
 
     {#if hasPlaceholders}
         <div class="draft">

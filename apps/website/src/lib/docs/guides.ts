@@ -31,9 +31,9 @@ export const guides: Guide[] = [
           {
             type: "list",
             items: [
-              "**Databases**: PostgreSQL, Redis, MongoDB and SQLite, each in its own container. [Read the guide](/docs/guides/databases)",
+              "**Databases**: PostgreSQL, MySQL, MongoDB, Redis, ClickHouse and SQLite, each in its own container. [Read the guide](/docs/guides/databases)",
               "**CDN**: fast links for images and other files. [Read the guide](/docs/guides/cdn)",
-              "**Apps**: run a container straight from a GitHub repo. [Read the guide](/docs/guides/apps)",
+              "**Apps**: run a container straight from a GitHub or Codeberg repo. [Read the guide](/docs/guides/apps)",
             ],
           },
         ],
@@ -44,11 +44,11 @@ export const guides: Guide[] = [
         blocks: [
           {
             type: "p",
-            text: "Log in with GitHub from the home page, there is no separate password. Your dashboard is at [/dashboard](/dashboard).",
+            text: "Click **Log in** and choose GitHub or Codeberg, there is no separate password. The first time, Kiln makes your account and asks you to accept the Terms. Your dashboard is at [/dashboard](/dashboard).",
           },
           {
             type: "p",
-            text: "Everything you create belongs to your account. You can share a database with other people, see [sharing](/docs/guides/databases#sharing).",
+            text: "Everything you create belongs to your account. You can share a database with other people, see [sharing](/docs/guides/databases#sharing). More about logins, settings and plans is in [Your account](/docs/guides/account).",
           },
         ],
       },
@@ -58,7 +58,7 @@ export const guides: Guide[] = [
         blocks: [
           {
             type: "p",
-            text: "Anything you can do in the dashboard you can do from a script. Open **API key** in the dashboard and create a key. You get one key per account, it starts with `kiln_`, and it's shown only once, so copy it right away.",
+            text: "Anything you can do in the dashboard you can do from a script. Open **API keys** in the dashboard, give a key a name, choose what it can reach, and create it. The key starts with `kiln_` and it's shown only once, so copy it right away.",
           },
           {
             type: "code",
@@ -68,7 +68,7 @@ export const guides: Guide[] = [
           },
           {
             type: "note",
-            text: "A key has full access to your databases, CDN files and apps, so treat it like a password. **Refresh** replaces the key and the old one stops working immediately. A key can't create or refresh keys, that always needs a login.",
+            text: "A key only reaches the areas you gave it: `user:dbs` for databases, `user:apps` for apps and `user:cdn` for the CDN. Treat keys like passwords, and make a separate one for each tool. Details are in [API keys](/docs/guides/api-keys).",
             tone: "warn",
           },
         ],
@@ -82,9 +82,227 @@ export const guides: Guide[] = [
             items: [
               "Create your first [database](/docs/guides/databases)",
               "Upload files to the [CDN](/docs/guides/cdn)",
-              "Deploy an [app](/docs/guides/apps) from GitHub",
+              "Deploy an [app](/docs/guides/apps) from GitHub or Codeberg",
+              "Set up your [account and logins](/docs/guides/account)",
               "Browse every endpoint in the [API reference](/docs/api)",
             ],
+          },
+        ],
+      },
+    ],
+  },
+
+  {
+    slug: "account",
+    title: "Your account",
+    summary:
+      "Logins, settings, notifications, plans, and signing out of every device.",
+    sections: [
+      {
+        id: "login",
+        title: "Logging in",
+        blocks: [
+          {
+            type: "p",
+            text: "Kiln has no passwords. Click **Log in** and choose **GitHub** or **Codeberg**. The first time you log in with a service, Kiln makes your account from your profile there (username, picture and email), asks you to accept the [Terms](/legal/terms), and sends a welcome email if the service gave us an address.",
+          },
+          {
+            type: "note",
+            text: "GitHub and Codeberg are different logins. If you log in with Codeberg after using GitHub, you get a second, empty account unless you connected them first, see below.",
+            tone: "warn",
+          },
+        ],
+      },
+      {
+        id: "connections",
+        title: "Connecting more than one login",
+        blocks: [
+          {
+            type: "p",
+            text: "Open **Settings -> Account -> Connections**. Press **Connect** next to a service to add it to the account you're logged in to. After that, either login opens the same account, with the same databases, apps and files.",
+          },
+          {
+            type: "list",
+            items: [
+              "An account keeps one login per service.",
+              "You can disconnect a login as long as another one is left, so you can't lock yourself out.",
+              "Your name, picture and email follow the login you signed up with.",
+              "Connecting GitHub is also what lets you use your private GitHub repos for apps.",
+            ],
+          },
+          {
+            type: "note",
+            text: "If a login you try to connect already has its own Kiln account, Kiln can't connect it by itself. Ask an administrator to merge the two accounts on our [Discord](/discord). Everything on the other account moves to the one you keep.",
+          },
+        ],
+      },
+      {
+        id: "settings",
+        title: "Settings",
+        blocks: [
+          {
+            type: "list",
+            items: [
+              "**Account** shows your details, which come from GitHub or Codeberg (change them there and log in again), your connections, and **Sign out everywhere**.",
+              "**Appearance** switches between dark, light and system. It's remembered in your browser.",
+            ],
+          },
+          {
+            type: "p",
+            text: "Open settings from your name at the top right, or from the dashboard sidebar.",
+          },
+        ],
+      },
+      {
+        id: "sign-out-everywhere",
+        title: "Sign out everywhere",
+        blocks: [
+          {
+            type: "p",
+            text: "If you lost a device or think someone has your login, press **Sign out everywhere** in **Settings -> Account**. Every login session ends, including the one you're using, and Kiln forgets your GitHub connection token, so you log in again.",
+          },
+          {
+            type: "note",
+            text: "This doesn't change your API keys or database passwords. Revoke keys on the API keys page if they might have leaked too.",
+          },
+        ],
+      },
+      {
+        id: "activity",
+        title: "Activity and notifications",
+        blocks: [
+          {
+            type: "p",
+            text: "The bell at the top shows what's new: logins, deploys that finished, databases created or shared, API key changes and more. The **Activity** page in the dashboard keeps the full history for 12 months, which you can filter by date and kind.",
+          },
+          {
+            type: "p",
+            text: "The activity log is private to you. Only you can see it, when you're logged in.",
+          },
+        ],
+      },
+      {
+        id: "plans",
+        title: "Plans and beta",
+        blocks: [
+          {
+            type: "p",
+            text: "How many databases and apps you can have, and how much CDN storage, depends on your plan. New accounts start on the standard plan. Beta testers get more, and a beta invite is a one-time link made for one email address: open it, log in, and the beta plan is yours.",
+          },
+          {
+            type: "p",
+            text: "Your numbers are on the dashboard Overview. See [Limits](/docs/guides/limits) for everything.",
+          },
+        ],
+      },
+      {
+        id: "delete",
+        title: "Closing your account",
+        blocks: [
+          {
+            type: "p",
+            text: "Delete your databases, apps and files from the dashboard, then ask us to close the account on our [Discord](/discord) or by email. When an account is closed, its data is deleted for good, see the [Terms](/legal/terms#backups).",
+          },
+        ],
+      },
+    ],
+  },
+
+  {
+    slug: "api-keys",
+    title: "API keys",
+    summary:
+      "Make keys for scripts and tools, choose what each one can reach, and use database keys for one database.",
+    sections: [
+      {
+        id: "overview",
+        title: "How keys work",
+        blocks: [
+          {
+            type: "p",
+            text: "Open **API keys** in the dashboard to make one. Each key has a name, and a set of **scopes** that say which parts of Kiln it can reach. You can have up to 10 keys, and each is shown once when you make it, so copy it right away. Only a fingerprint is kept, so a lost key can't be recovered, just replaced.",
+          },
+          {
+            type: "code",
+            title: "Using a key",
+            code: `curl https://api.kilndb.com/apps \\
+  -H "Authorization: Bearer kiln_YOUR_KEY"`,
+          },
+        ],
+      },
+      {
+        id: "scopes",
+        title: "Scopes",
+        blocks: [
+          {
+            type: "table",
+            head: ["Scope", "What the key can reach"],
+            rows: [
+              [
+                "`user:dbs`",
+                "Databases: creating, managing, sharing and querying them (`/db…`), invites, and moving a database from Railway",
+              ],
+              [
+                "`user:apps`",
+                "Apps (`/apps…`), their settings and domains, and the GitHub and Codeberg repo lists",
+              ],
+              ["`user:cdn`", "CDN files: uploading, listing and deleting (`/images…`)"],
+            ],
+          },
+          {
+            type: "p",
+            text: "A few things need no scope, like `GET /usage` and `GET /rate-limits`. Anything else answers with a `403` that names the scope it needed:",
+          },
+          {
+            type: "code",
+            code: `{ "error": "This API key doesn't have the user:dbs scope", "scope": "user:dbs" }`,
+          },
+        ],
+      },
+      {
+        id: "good-habits",
+        title: "Good habits",
+        blocks: [
+          {
+            type: "list",
+            items: [
+              "Make **one key per tool or script**, with only the scopes it needs. If one leaks, you revoke just that one.",
+              "**Revoke** a key the moment you stop using it. The dashboard shows when each was last used.",
+              "Keys can't make or revoke other keys. That always needs a login in the dashboard.",
+              "Never put a key in a public web page, anyone can read it.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "database-keys",
+        title: "Database keys",
+        blocks: [
+          {
+            type: "p",
+            text: "A **database key** (it starts with `kilndb_`) belongs to one database and is made for running queries on it. It can't see passwords, change settings or reach anything else, so it's the safer thing to give to an app. Owners make them on the database page, under **Keys**.",
+          },
+          {
+            type: "code",
+            code: `curl -X POST https://api.kilndb.com/db/YOUR_DB_ID/query \\
+  -H "Authorization: Bearer kilndb_YOUR_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"sql":"SELECT now()"}'`,
+          },
+          {
+            type: "note",
+            text: "A database key can run any query on its database, including deleting data. Keep it in server code, and only put one in a web page for a database whose data you're happy to expose.",
+            tone: "warn",
+          },
+        ],
+      },
+      {
+        id: "rate-limits",
+        title: "Rate limits",
+        blocks: [
+          {
+            type: "p",
+            text: "Each key has its own allowance of requests per minute, and every response says where you stand in the `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` headers. Past the limit you get a `429` with a `Retry-After` header. See [Limits](/docs/guides/limits#rate-limits) for the numbers.",
           },
         ],
       },
@@ -95,7 +313,7 @@ export const guides: Guide[] = [
     slug: "databases",
     title: "Databases",
     summary:
-      "Create PostgreSQL, Redis, MongoDB or SQLite databases, connect to them, query them, and share them.",
+      "Create PostgreSQL, MySQL, MongoDB, Redis, ClickHouse or SQLite databases, connect, query, share, watch and move them.",
     sections: [
       {
         id: "overview",
@@ -110,8 +328,18 @@ export const guides: Guide[] = [
             head: ["Type", "Good for", "Notes"],
             rows: [
               ["PostgreSQL", "Relational data", "Database `kiln`, user `kiln`"],
-              ["Redis", "Caching, queues, counters", "Password protected"],
+              [
+                "MySQL",
+                "Relational data, apps that expect MySQL",
+                "Database `kiln`, user `kiln`. The first start can take up to a minute.",
+              ],
               ["MongoDB", "Documents", "User `kiln`"],
+              ["Redis", "Caching, queues, counters", "Password protected"],
+              [
+                "ClickHouse",
+                "Analytics over lots of rows",
+                "Reached over HTTP. Uses more memory.",
+              ],
               [
                 "SQLite",
                 "Small apps, simple storage",
@@ -127,7 +355,7 @@ export const guides: Guide[] = [
         blocks: [
           {
             type: "p",
-            text: "In the dashboard open **Databases**, pick a name and a type, and click **Create**. It takes a few seconds. Every database gets a random id like `a1b2c3d4e5`, and you can change the id and name later from its settings.",
+            text: "In the dashboard open **Databases** and click **Create Database**. Pick a name and a type, press **Create database**, and watch it start. When it's ready you land on its page. Every database gets a random id like `a1b2c3d4e5`, and you can change the id and name later from its settings.",
           },
           {
             type: "code",
@@ -136,6 +364,10 @@ export const guides: Guide[] = [
   -H "Authorization: Bearer kiln_YOUR_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{"name":"my-app-db","type":"postgres"}'`,
+          },
+          {
+            type: "note",
+            text: "The `type` is one of `postgres`, `mysql`, `mongo`, `redis`, `clickhouse` or `sqlite`.",
           },
         ],
       },
@@ -152,11 +384,17 @@ export const guides: Guide[] = [
             code: `# PostgreSQL
 postgres://kiln:PASSWORD@HOST:PORT/kiln
 
+# MySQL
+mysql://kiln:PASSWORD@HOST:PORT/kiln
+
+# MongoDB
+mongodb://kiln:PASSWORD@HOST:PORT
+
 # Redis
 redis://:PASSWORD@HOST:PORT
 
-# MongoDB
-mongodb://kiln:PASSWORD@HOST:PORT`,
+# ClickHouse (HTTP)
+http://kiln:PASSWORD@HOST:PORT`,
           },
           {
             type: "note",
@@ -187,7 +425,7 @@ mongodb://kiln:PASSWORD@HOST:PORT`,
           },
           {
             type: "p",
-            text: "Redis and MongoDB use the **Console** on the database page: a single command for Redis, or a small JSON body for MongoDB.",
+            text: "MySQL, ClickHouse, Redis and MongoDB use the **Console** on the database page: SQL for MySQL and ClickHouse, a single command for Redis, or a small JSON body for MongoDB.",
           },
         ],
       },
@@ -203,7 +441,11 @@ mongodb://kiln:PASSWORD@HOST:PORT`,
             type: "table",
             head: ["Type", "Request body"],
             rows: [
-              ["PostgreSQL, SQLite", '`{"sql": "SELECT 1", "params": []}`'],
+              [
+                "PostgreSQL, MySQL, SQLite",
+                '`{"sql": "SELECT 1", "params": []}`',
+              ],
+              ["ClickHouse", '`{"sql": "SELECT 1"}`'],
               ["Redis", '`{"command": ["SET", "key", "value"]}`'],
               [
                 "MongoDB",
@@ -225,6 +467,33 @@ mongodb://kiln:PASSWORD@HOST:PORT`,
         ],
       },
       {
+        id: "browser",
+        title: "Querying from a web page",
+        blocks: [
+          {
+            type: "p",
+            text: "Browsers only let a page call another site if that site allows it. To call the query endpoint from your own page, the owner adds the page's address under **Allowed origins** on the database page, for example `https://example.com` or `http://localhost:3000`. Pages that aren't on the list are refused.",
+          },
+          {
+            type: "code",
+            code: `const res = await fetch("https://api.kilndb.com/db/YOUR_DB_ID/query", {
+  method: "POST",
+  headers: {
+    Authorization: "Bearer kilndb_YOUR_KEY",
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ sql: "SELECT now()" }),
+});
+const data = await res.json();`,
+          },
+          {
+            type: "note",
+            text: "Use a [database key](/docs/guides/api-keys#database-keys) for this, never your account key. Anyone who can open the page can read the key, so only do it when the data is meant to be public.",
+            tone: "warn",
+          },
+        ],
+      },
+      {
         id: "manage",
         title: "Start, pause and delete",
         blocks: [
@@ -239,12 +508,22 @@ mongodb://kiln:PASSWORD@HOST:PORT`,
         ],
       },
       {
+        id: "metrics",
+        title: "Metrics",
+        blocks: [
+          {
+            type: "p",
+            text: "The **Metrics** panel on a database page charts its CPU and memory use against its limits, over the last hour, 6 hours, day or week. Anyone the database is shared with can see it. The numbers are kept for 7 days.",
+          },
+        ],
+      },
+      {
         id: "sharing",
         title: "Sharing a database",
         blocks: [
           {
             type: "p",
-            text: "Open a database, scroll to **Sharing** and click **Create invite link**. Send the link to the person. It works once and expires after 7 days. They log in with GitHub, accept, and the database appears in their list.",
+            text: "Open a database, scroll to **Sharing** and click **Create invite link**. Send the link to the person. It works once and expires after 7 days. They log in, accept, and the database appears in their list.",
           },
           {
             type: "table",
@@ -252,15 +531,15 @@ mongodb://kiln:PASSWORD@HOST:PORT`,
             rows: [
               [
                 "Member",
-                "Use the database: see its credentials, start, pause, restart and query it. They can leave at any time.",
+                "Use the database: see its credentials, start, pause, restart, query it and see its metrics. They can leave at any time.",
               ],
               [
                 "Manager",
-                "Everything a member can, plus rename it, change its id and invite other people.",
+                "Everything a member can, plus rename it, change its id, set allowed origins and invite other people.",
               ],
               [
                 "Owner",
-                "Everything, plus delete it, remove people, and promote a member to manager.",
+                "Everything, plus delete it, remove people, make database keys, set the Discord webhook, and promote a member to manager.",
               ],
             ],
           },
@@ -285,7 +564,7 @@ mongodb://kiln:PASSWORD@HOST:PORT`,
         blocks: [
           {
             type: "p",
-            text: "Owners can send a database's activity to their own Discord channel. In Discord go to **Server Settings → Integrations → Webhooks → New Webhook**, pick a channel and copy the URL. Paste it into **Discord webhook** on the database page. Kiln sends a test message to confirm it works.",
+            text: "Owners can send a database's activity to their own Discord channel. In Discord go to **Server Settings -> Integrations -> Webhooks -> New Webhook**, pick a channel and copy the URL. Paste it into **Discord webhook** on the database page. Kiln sends a test message to confirm it works.",
           },
           {
             type: "list",
@@ -297,6 +576,50 @@ mongodb://kiln:PASSWORD@HOST:PORT`,
           {
             type: "note",
             text: "Passwords, connection strings and invite links are never sent. The webhook URL is stored privately and only shown masked. If you delete the webhook in Discord, Kiln stops using it.",
+          },
+        ],
+      },
+      {
+        id: "railway",
+        title: "Moving a database from Railway",
+        blocks: [
+          {
+            type: "p",
+            text: "On the **Databases** page choose **Migrate from Railway** and paste the database's **public** URL: in Railway, open the database, then **Variables**, and copy the one ending in `PUBLIC_URL` (`DATABASE_PUBLIC_URL` for PostgreSQL). The private `.railway.internal` address only works inside Railway, so Kiln can't use it.",
+          },
+          {
+            type: "list",
+            items: [
+              "Kiln checks the address is a Railway one and that the database is online, then shows what it found: the type, version, size and how many tables, collections or keys it has.",
+              "You press **Start migration**, and a progress bar follows the copy. You can leave the page, it keeps going, and you can press **Cancel** at any time.",
+              "The data lands in a new database called **Railway Migration #1** (the next one is #2, and so on). If the copy fails or is cancelled, the half-made database is deleted.",
+            ],
+          },
+          {
+            type: "table",
+            head: ["Type", "What comes across", "What doesn't"],
+            rows: [
+              [
+                "PostgreSQL",
+                "Tables, data, indexes and constraints",
+                "Extensions Kiln can't install",
+              ],
+              [
+                "MySQL",
+                "Tables, data, views, routines, triggers and events",
+                "Who they belong to (that is reset)",
+              ],
+              [
+                "MongoDB",
+                "Every database's collections, documents and indexes",
+                "Views and collection settings like validators",
+              ],
+              ["Redis", "Every key, with its expiry", "Keys a different Redis version can't restore"],
+            ],
+          },
+          {
+            type: "note",
+            text: "Kiln only reads from Railway, nothing there is changed. The URL contains your password, so it's used for the copy and then forgotten: it's never saved or logged. A migration can move up to 5 GB, one at a time.",
           },
         ],
       },
@@ -324,6 +647,10 @@ mongodb://kiln:PASSWORD@HOST:PORT`,
   -H "Authorization: Bearer kiln_YOUR_KEY" \\
   -F "file=@./photo.png"`,
           },
+          {
+            type: "note",
+            text: "A key needs the `user:cdn` scope to upload.",
+          },
         ],
       },
       {
@@ -345,6 +672,16 @@ mongodb://kiln:PASSWORD@HOST:PORT`,
           {
             type: "note",
             text: "Kiln checks the file's contents, not just its name, so a renamed file is refused. `GET /images/types` returns this list.",
+          },
+        ],
+      },
+      {
+        id: "storage",
+        title: "Your storage",
+        blocks: [
+          {
+            type: "p",
+            text: "Your plan includes an amount of CDN storage, and the dashboard shows how much you've used. A file counts by its stored size, so a converted image counts as the smaller version it becomes. When you're full, uploads are refused until you delete something. See [Limits](/docs/guides/limits).",
           },
         ],
       },
@@ -398,13 +735,13 @@ https://cdn.kilndb.com/files/<id>/report.pdf`,
     slug: "apps",
     title: "Apps",
     summary:
-      "Run a container from a GitHub repo. Add a kiln.yml or kiln.toml and Kiln builds and hosts it.",
+      "Run a container from a GitHub or Codeberg repo. Add a kiln.yml or kiln.toml and Kiln builds and hosts it.",
     sections: [
       {
         id: "overview",
         title: "How it works",
         blocks: [
-          { type: "p", text: "Link a GitHub repo and Kiln does the rest:" },
+          { type: "p", text: "Pick a repo and Kiln does the rest:" },
           {
             type: "list",
             items: [
@@ -416,7 +753,7 @@ https://cdn.kilndb.com/files/<id>/report.pdf`,
           },
           {
             type: "p",
-            text: "You watch the build and the app's output live in the dashboard.",
+            text: "You watch the build and the app's output live in the dashboard, and the metrics show how it's doing.",
           },
         ],
       },
@@ -427,7 +764,7 @@ https://cdn.kilndb.com/files/<id>/report.pdf`,
           {
             type: "list",
             items: [
-              "A **public** GitHub repo (private repos aren't supported yet)",
+              "A repo on **GitHub** or **Codeberg**. Public repos work with just their address, and private repos work once you connect your account.",
               "A `Dockerfile`, or a ready-made image named in your config",
               "A config file at the **root** of the repo: `kiln.yml` or `kiln.toml`, not both",
               "A web server inside that listens on the port you configure",
@@ -441,15 +778,58 @@ https://cdn.kilndb.com/files/<id>/report.pdf`,
         blocks: [
           {
             type: "p",
-            text: "Open **Apps**, enter a name and your repo URL (and a branch if it isn't the default), and click **Create and deploy**.",
+            text: "Open **Apps** and click **Create App**. First choose a repository, then the page scrolls down to the name and branch. Press **Create and deploy**, wait for the short loading screen, and you land on your new app's page with the build log.",
+          },
+          {
+            type: "table",
+            head: ["Tab", "Use it for"],
+            rows: [
+              [
+                "GitHub",
+                "Repos from your GitHub account, private ones too. The first time you connect GitHub you choose which repositories Kiln can see.",
+              ],
+              [
+                "Codeberg",
+                "Repos from your Codeberg account, private ones too. Press **Connect Codeberg** once to let Kiln list them.",
+              ],
+              [
+                "Public repo URL",
+                "Any public repo, as `https://github.com/owner/repo` or `https://codeberg.org/owner/repo`. No account connection needed.",
+              ],
+            ],
           },
           {
             type: "code",
             title: "Or with the API",
-            code: `curl -X POST https://api.kilndb.com/apps \\
+            code: `# a public repo (GitHub or Codeberg)
+curl -X POST https://api.kilndb.com/apps \\
   -H "Authorization: Bearer kiln_YOUR_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"name":"my-bot","repo":"https://github.com/you/your-app"}'`,
+  -d '{"name":"my-bot","repo":"https://github.com/you/your-app"}'
+
+# a repo from your connected GitHub (ids from GET /github and GET /github/repos)
+  -d '{"name":"my-bot","github":{"installationId":"123","repoId":"456"}}'
+
+# a repo from your connected Codeberg (id from GET /codeberg/repos)
+  -d '{"name":"my-bot","codeberg":{"repoId":"789"}}'`,
+          },
+        ],
+      },
+      {
+        id: "private",
+        title: "Private repos",
+        blocks: [
+          {
+            type: "list",
+            items: [
+              "**GitHub** uses the Kiln GitHub App, which only gets read access to the repositories you pick. Choose **Only select repositories** when you install it, and change the list any time from the Connect screen or in GitHub's settings.",
+              "**Codeberg** uses a read-only connection to your account, used to list your repos and clone the one you pick.",
+              "Kiln mints a fresh, short-lived access for every deploy, and never stores your code's secrets.",
+            ],
+          },
+          {
+            type: "note",
+            text: "If you log in with Codeberg only, connect GitHub in **Settings -> Account -> Connections** first to use your private GitHub repos.",
           },
         ],
       },
@@ -519,7 +899,7 @@ NODE_ENV = "production"`,
           },
           {
             type: "note",
-            text: "Each app can use up to 1 GB of memory and 1 CPU. If you ask for more, it's lowered to that.",
+            text: "Each app can use up to 1 GB of memory and 1 CPU. If you ask for more, it's lowered to that. A Dockerfile can't start with a `# syntax=` line.",
           },
         ],
       },
@@ -557,6 +937,11 @@ NODE_ENV = "production"`,
               "Kiln also sets `KILN_APP_URL` to your app's public address.",
             ],
           },
+          {
+            type: "note",
+            text: "To use a database from your app, put its connection string in a variable. Apps can't run database servers inside themselves, a PostgreSQL, MySQL, MongoDB, Redis or similar server in your image is stopped. Make a Kiln database instead.",
+            tone: "warn",
+          },
         ],
       },
       {
@@ -572,6 +957,76 @@ NODE_ENV = "production"`,
               "A redeploy replaces the running container once the new build succeeds, so expect a few seconds of downtime.",
               "**Stop**, **Start** and **Restart** control the running container. **Delete** removes the app, its image and its logs.",
             ],
+          },
+        ],
+      },
+      {
+        id: "auto-deploy",
+        title: "Deploy on every push",
+        blocks: [
+          {
+            type: "table",
+            head: ["Where the repo came from", "Deploy on push"],
+            rows: [
+              [
+                "GitHub tab",
+                "Automatic. Kiln redeploys whenever you push to the app's branch. Switch it on or off with **Deploy on push** on the app page.",
+              ],
+              [
+                "Codeberg tab or a Codeberg URL",
+                "Add a webhook once in the repo's **Settings -> Webhooks -> Forgejo**, using the URL and secret on the app page. Pushes to the app's branch then redeploy it.",
+              ],
+              ["A public GitHub URL", "Not available. Redeploy by hand."],
+            ],
+          },
+        ],
+      },
+      {
+        id: "domains",
+        title: "Custom domains",
+        blocks: [
+          {
+            type: "p",
+            text: "Open an app, then **Domains**, and enter a domain you own, like `app.example.com`. Kiln shows two DNS records to add at your DNS provider:",
+          },
+          {
+            type: "table",
+            head: ["Record", "Name", "Value"],
+            rows: [
+              [
+                "TXT",
+                "`_kiln-challenge.app.example.com`",
+                "`kiln-verify=` followed by the code shown in Kiln, proves you own it",
+              ],
+              [
+                "CNAME",
+                "`app.example.com`",
+                "your app's Kiln address, shown on the page",
+              ],
+            ],
+          },
+          {
+            type: "list",
+            items: [
+              "Kiln checks every few minutes, or press **Check now** after you've added them.",
+              "When both records are right, a certificate is set up for you and the domain goes live. This can take a few minutes.",
+              "A root domain like `example.com` can't have a CNAME with most DNS providers. Use a subdomain such as `www`, or a provider that supports CNAME flattening.",
+              "Deleting an app removes its domains.",
+            ],
+          },
+          {
+            type: "note",
+            text: "Custom domains may be limited while Kiln is in beta, and they only work if they're switched on for this server.",
+          },
+        ],
+      },
+      {
+        id: "metrics",
+        title: "Metrics",
+        blocks: [
+          {
+            type: "p",
+            text: "The **Metrics** panel on the app page charts requests, errors, response time (average and slowest 5%), bandwidth, CPU and memory against your limits, for the last hour, 6 hours, day or week. Samples are kept for 7 days.",
           },
         ],
       },
@@ -608,10 +1063,9 @@ NODE_ENV = "production"`,
           {
             type: "list",
             items: [
-              "Private GitHub repos",
               "Uploading a folder instead of linking a repo",
               "Persistent storage and raw TCP ports",
-              "Deploying automatically on every push",
+              "Repos from hosts other than GitHub and Codeberg",
               "`kiln.nix`",
             ],
           },
@@ -637,8 +1091,23 @@ NODE_ENV = "production"`,
               ],
               [
                 "Couldn't clone the repo",
-                "The repo is private, or the URL or branch is wrong",
-                "Make it public and check the branch name",
+                "The repo is private and not connected, or the URL or branch is wrong",
+                "Connect the account that owns it, or make the repo public, and check the branch name",
+              ],
+              [
+                "Your GitHub connection expired",
+                "Kiln's access to your GitHub needs refreshing",
+                "On Create App choose the GitHub tab and press Connect GitHub",
+              ],
+              [
+                "Your Codeberg connection expired",
+                "Kiln's access to your Codeberg needs refreshing (it lapses if it isn't used for about a month)",
+                "On Create App choose the Codeberg tab and press Connect Codeberg",
+              ],
+              [
+                "Linked before Kiln moved to a GitHub App",
+                "An older app that still uses the previous GitHub connection",
+                "Connect GitHub again, Kiln relinks your apps",
               ],
               [
                 "The build failed",
@@ -649,6 +1118,11 @@ NODE_ENV = "production"`,
                 "The app stopped right after starting",
                 "Your process exited",
                 "Check the runtime log for a missing variable or a file write",
+              ],
+              [
+                "The app was stopped for running a database",
+                "A database server is inside the image or config",
+                "Use a Kiln database and connect to it with a variable",
               ],
               [
                 "This app isn't responding (page)",
@@ -706,36 +1180,96 @@ cpu = 0.25`,
   {
     slug: "limits",
     title: "Limits",
-    summary: "Every size, time and count limit in one place.",
+    summary:
+      "What your plan includes, every size and time limit, and the rate limits.",
     sections: [
       {
+        id: "plans",
+        title: "Plans",
+        blocks: [
+          {
+            type: "p",
+            text: "Your plan decides how many databases and apps you can have, and how much CDN storage. Your own numbers, and how much you've used, are on the dashboard Overview and in `GET /usage`.",
+          },
+          {
+            type: "table",
+            head: ["Plan", "Databases", "Apps", "CDN storage"],
+            rows: [
+              ["Standard (everyone)", "5", "3", "1 GB"],
+              ["Beta", "More, set by us", "More, set by us", "More, set by us"],
+              ["Admin", "Unlimited", "Unlimited", "Unlimited"],
+            ],
+          },
+          {
+            type: "note",
+            text: "The standard numbers are where accounts start. We can change a plan, or give one account different limits, so check your dashboard for yours. When you reach a limit, creating more is refused until you delete something. Nothing you already have is removed.",
+          },
+        ],
+      },
+      {
         id: "all",
-        title: "All limits",
+        title: "Everything else",
         blocks: [
           {
             type: "table",
             head: ["Area", "Limit"],
             rows: [
-              ["Databases", "256 MB of memory and 0.5 CPU each"],
+              [
+                "Databases",
+                "256 MB of memory and 0.5 CPU each (MySQL 512 MB, ClickHouse 1 GB)",
+              ],
               ["Database queries", "15 seconds and 1000 rows"],
               [
                 "Sharing",
                 "10 people per database, invites work once and expire after 7 days",
               ],
+              ["Database keys", "10 per database"],
+              ["API keys", "10 per account"],
               [
                 "CDN uploads",
                 "Images 10 MB, video 100 MB, audio 50 MB, documents 25 MB, fonts 5 MB, archives 100 MB",
               ],
-              ["Apps per account", "3"],
               ["App resources", "Up to 1 GB of memory and 1 CPU each"],
               ["App builds", "10 minutes, repo up to 200 MB"],
               ["App variables", "50, each up to 4096 characters"],
               ["App disk", "`/tmp` only, 128 MB"],
+              ["Railway migration", "5 GB, one at a time"],
             ],
           },
           {
             type: "note",
             text: "These limits may change as Kiln grows. This page is kept up to date.",
+          },
+        ],
+      },
+      {
+        id: "rate-limits",
+        title: "Rate limits",
+        blocks: [
+          {
+            type: "p",
+            text: "To keep things fast for everyone, requests are limited per minute. The limits count per API key (or per login in the browser), and all requests from one address share an overall ceiling.",
+          },
+          {
+            type: "table",
+            head: ["What", "Per minute"],
+            rows: [
+              ["Everything, from one IP address", "600"],
+              ["Reading (lists, pages)", "240"],
+              ["Changing things (create, edit, delete)", "90"],
+              ["Database queries", "120"],
+              ["CDN uploads", "30"],
+              ["New databases, apps, deploys and migrations", "12"],
+              ["Logging in and invite links, per IP", "30"],
+            ],
+          },
+          {
+            type: "p",
+            text: "Every response includes `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (seconds until the minute starts over). Past the limit you get a `429` with a `Retry-After` header, so wait that many seconds and try again.",
+          },
+          {
+            type: "p",
+            text: "Your current usage of each limit is on the **Rate limits** page in the dashboard, and in `GET /rate-limits`, which doesn't count against them.",
           },
         ],
       },

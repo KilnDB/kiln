@@ -48,14 +48,16 @@ const raw: Policy[] = [
         blocks: [
           {
             type: "p",
-            text: "You log in with GitHub. You're responsible for everything done through your account, your API key, and any database passwords, secrets and invite links you create or hold.",
+            text: "You log in with GitHub or Codeberg, and you can connect both to the same account. You're responsible for everything done through your account, your API keys, and any database passwords, database keys, secrets and invite links you create or hold.",
           },
           {
             type: "list",
             items: [
-              "Keep your credentials secret. If you think they've leaked, refresh your API key and tell us at {securityEmail}.",
-              "Give us accurate information, and keep your GitHub account secure.",
+              "Keep your credentials secret. If you think they've leaked, revoke the key, sign out everywhere in your settings, and tell us at {securityEmail}.",
+              "Give each API key only the access (scopes) it needs. You're responsible for what's done with your keys.",
+              "Give us accurate information, and keep your GitHub and Codeberg accounts secure.",
               "Don't share your account. To let others use a database, use the sharing feature.",
+              "One person should have one account. If you end up with two, for example by logging in with a different provider, contact us and an administrator can merge them into one.",
             ],
           },
         ],
@@ -66,12 +68,13 @@ const raw: Policy[] = [
         blocks: [
           {
             type: "p",
-            text: "Kiln lets you host databases, serve files from a CDN, and run containers built from a public GitHub repo.",
+            text: "Kiln lets you host databases, serve files from a CDN, run containers built from a GitHub or Codeberg repo (public ones, or private ones you connect), and copy a database over from Railway.",
           },
           {
             type: "list",
             items: [
-              "**Changing and limits.** We may change, limit or stop features at any time. Current limits are in the [limits guide](/docs/guides/limits) and may change.",
+              "**Beta.** Kiln is in beta. Features change, and some accounts get higher limits through a beta invite.",
+              "**Changing and limits.** We may change, limit or stop features at any time. Limits depend on your plan and are in the [limits guide](/docs/guides/limits). They include rate limits on how fast you can make requests, and they may change.",
               "**No uptime promise.** The Service is provided without a service level agreement. It can be slow, unavailable or lose data.",
               "**Free for now.** If we introduce paid plans, we'll tell you in advance, and you won't be charged without agreeing to it.",
             ],
@@ -88,13 +91,15 @@ const raw: Policy[] = [
           },
           {
             type: "p",
-            text: "You give us a limited, worldwide, non-exclusive license to store, copy, process, transmit, cache and display your content, only as needed to run and protect the Service for you. This license ends when you delete the content, subject to section 7.",
+            text: "You give us a limited, worldwide, non-exclusive license to store, copy, process, transmit, cache and display your content, only as needed to run and protect the Service for you. That includes copying your app's code from your repository to build and run it. This license ends when you delete the content, subject to section 7.",
           },
           {
             type: "list",
             items: [
               "**Files on the CDN are public.** Anyone with a link can view it, and links can be cached around the world.",
               "**App addresses are public.** Anyone can visit your app's URL unless your app restricts it itself.",
+              "**Custom domains.** If you point a domain at an app, you confirm you own it or are allowed to use it.",
+              "**Importing data.** If you copy a database into Kiln from somewhere else, such as Railway, you confirm you have the right to copy it.",
               "**You're responsible for your content** and for having the rights to it. We don't review it in advance.",
             ],
           },
@@ -106,7 +111,7 @@ const raw: Policy[] = [
         blocks: [
           {
             type: "p",
-            text: "If you share a database, the people you invite can see its connection details and password and can read, change and delete its data, according to their role. You're responsible for who you share it with. Removing someone from a database ends their access through Kiln, but it does not change the database's password, so credentials they already saw continue to work until you create a new database.",
+            text: "If you share a database, the people you invite can see its connection details and password and can read, change and delete its data, according to their role. You're responsible for who you share it with. Removing someone from a database ends their access through Kiln, but it does not change the database's password, so credentials they already saw continue to work until you create a new database. Database keys you make work until you delete them, so delete any you no longer use.",
           },
         ],
       },
@@ -135,7 +140,7 @@ const raw: Policy[] = [
         blocks: [
           {
             type: "p",
-            text: "Administrators can view and manage accounts' databases, files and apps, including their credentials and data. We do this only when needed to provide support, keep the Service secure, investigate abuse, or follow the law. See the [Privacy Policy](/legal/privacy#admin-access).",
+            text: "Administrators can view and manage accounts' databases, files and apps, including their credentials and data. They can also merge two accounts, which moves everything one account has to the other. We do this only when needed to provide support, keep the Service secure, investigate abuse, fix duplicate accounts, or follow the law. See the [Privacy Policy](/legal/privacy#admin-access).",
           },
         ],
       },
@@ -145,7 +150,7 @@ const raw: Policy[] = [
         blocks: [
           {
             type: "p",
-            text: "You must follow the [Acceptable Use Policy](/legal/acceptable-use). In short: nothing illegal, no malware or phishing, no attacks or spam, no cryptocurrency mining or open proxies, and no abusing the resources we give you.",
+            text: "You must follow the [Acceptable Use Policy](/legal/acceptable-use). In short: nothing illegal, no malware or phishing, no attacks or spam, no cryptocurrency mining or open proxies, no database servers running inside apps, and no abusing the resources or rate limits we give you.",
           },
         ],
       },
@@ -158,7 +163,7 @@ const raw: Policy[] = [
             items: [
               "**You can stop at any time.** Delete your content, and contact {contactEmail} to close your account.",
               "**We can suspend or end your access** if you break these Terms or the Acceptable Use Policy, if your use puts the Service or others at risk, or if the law requires it. We'll try to tell you first, but we may act immediately when we have to.",
-              "**What suspension does.** We may pause or stop your databases and apps, block your access, and remove content that breaks our rules.",
+              "**What suspension does.** We may pause or stop your databases and apps, block your access, and remove content that breaks our rules. A banned account can't use the dashboard or the API.",
               "**Appeals.** If you think we got it wrong, contact us on our [Discord](/discord) or at {contactEmail}.",
               "Sections that by their nature should survive termination do, including 5 to 8 and 11 to 16.",
             ],
@@ -171,7 +176,7 @@ const raw: Policy[] = [
         blocks: [
           {
             type: "p",
-            text: "The Service works with others, such as GitHub (login and cloning your repo), Cloudflare (network and delivery), Discord (if you set up notifications), and container registries (if your app uses their images). Their own terms apply to your use of them, and we're not responsible for them.",
+            text: "The Service works with others, such as GitHub and Codeberg (login, and listing and cloning your repos), Cloudflare (network, delivery and custom domains), Resend (sending email), Discord (if you set up notifications), Railway (if you copy a database from it), and container registries (if your app uses their images). Their own terms apply to your use of them, and we're not responsible for them.",
           },
         ],
       },
@@ -231,7 +236,7 @@ const raw: Policy[] = [
         blocks: [
           {
             type: "p",
-            text: "We may update these Terms. For important changes, we'll give notice on the site or by email, ideally at least 14 days before they apply. If you keep using the Service after a change takes effect, you accept it.",
+            text: "We may update these Terms. For important changes, we'll give notice on the site or by email, ideally at least 14 days before they apply, and we may ask you to accept the new version the next time you log in. If you keep using the Service after a change takes effect, you accept it.",
           },
         ],
       },
@@ -274,13 +279,33 @@ const raw: Policy[] = [
             rows: [
               [
                 "Account",
-                "From GitHub when you log in: your GitHub numeric id, username, display name, primary verified email and avatar. We also keep your role (such as admin or banned).",
+                "From GitHub or Codeberg when you log in: that service's numeric id, your username, display name, email and avatar. We also keep your role (such as beta, admin or banned) and when you accepted our Terms.",
                 "To create and secure your account",
               ],
               [
+                "Connected logins",
+                "Which logins (GitHub, Codeberg) are connected to your account, with their ids and usernames. Your name, picture and email follow the login you signed up with.",
+                "So any of your logins gets you into the same account",
+              ],
+              [
+                "Repository access",
+                "If you connect private repos: your GitHub App installation ids and a short-lived GitHub token, and for Codeberg a read-only access token. Tokens are kept encrypted, and we only use them to list your repos and clone the one you choose.",
+                "To build apps from your repositories",
+              ],
+              [
+                "API keys",
+                "The name, access (scopes) and a fingerprint of each key, and when it was last used. We can't see the key itself after you've made it.",
+                "To check your requests and show your keys",
+              ],
+              [
                 "Login security",
-                "Each login, logout and failed login, with the time, IP address and browser (user agent).",
+                "Each login, logout and failed login, with the time, IP address and browser (user agent), and your active sessions.",
                 "To protect accounts and investigate abuse",
+              ],
+              [
+                "Activity log",
+                "A record of things that happen on your account, such as logins, deploys, changes, sharing and API key changes, with the time and which browser or device did it. It also powers your notifications.",
+                "To show you what happened and keep your account safe",
               ],
               [
                 "Request logs",
@@ -288,9 +313,24 @@ const raw: Policy[] = [
                 "To run, secure and debug the Service",
               ],
               [
+                "Performance data",
+                "Per-minute CPU, memory, request counts, errors, response times and bandwidth of your apps and databases.",
+                "To show your metrics and keep the platform healthy",
+              ],
+              [
                 "Your content",
-                "Data in your databases, CDN files and their names and types, app configuration, encrypted environment variables, build and runtime logs, Discord webhook URLs you add, and sharing details (who invited whom).",
+                "Data in your databases, CDN files and their names and types, app configuration and a copy of your app's code while it's built and run, encrypted environment variables, build and runtime logs, custom domains you add, Discord webhook URLs you add, and sharing details (who invited whom).",
                 "To provide the Service",
+              ],
+              [
+                "Email",
+                "Your email address and username go to our email provider to send you account emails, such as a welcome message. We keep a record of which emails we sent: the type, the address and whether it was delivered.",
+                "To send you emails about your account",
+              ],
+              [
+                "Database imports",
+                "If you copy a database from Railway, the URL you paste (it includes a password) is used for the copy and isn't saved or logged. We keep a record that the copy happened: its number, name, type and result.",
+                "To run the copy and show you how it went",
               ],
               [
                 "Communications",
@@ -314,6 +354,7 @@ const raw: Policy[] = [
             items: [
               "To provide, maintain and improve the Service",
               "To log you in, keep your account secure, and prevent fraud and abuse",
+              "To send you emails about your account",
               "To respond to you and give support",
               "To follow the law and enforce our [Terms](/legal/terms)",
             ],
@@ -340,7 +381,12 @@ const raw: Policy[] = [
               [
                 "`oauth_state`",
                 "Cookie",
-                "Protects the GitHub login flow. Expires after 10 minutes.",
+                "Protects the GitHub and Codeberg login and connection flows. Expires after 10 minutes.",
+              ],
+              [
+                "Beta invite cookie",
+                "Cookie",
+                "Remembers a beta invite link while you log in. Short-lived.",
               ],
               [
                 "`kiln_user`",
@@ -348,9 +394,19 @@ const raw: Policy[] = [
                 "Remembers your name, avatar and role so pages load faster.",
               ],
               [
+                "`kiln_theme`",
+                "Local storage",
+                "Remembers whether you chose the dark, light or system look.",
+              ],
+              [
                 "`kiln_studio:...`",
                 "Local storage",
                 "Saves the SQL editor tabs you're working on, per database.",
+              ],
+              [
+                "`kiln:create:...`",
+                "Session storage",
+                "Stops a page reload from creating the same database or app twice.",
               ],
               [
                 "`kiln_return`",
@@ -372,10 +428,12 @@ const raw: Policy[] = [
           {
             type: "list",
             items: [
-              "**GitHub**: login, and cloning public repos you link.",
-              "**Cloudflare**: DNS, TLS, caching, tunnels and DDoS protection, so web traffic to Kiln passes through it.",
+              "**GitHub and Codeberg**: login, and listing and cloning the repos you connect or link.",
+              "**Cloudflare**: DNS, TLS, caching, tunnels, custom domains and DDoS protection, so web traffic to Kiln passes through it.",
+              "**Resend**: delivers the account emails we send you, so it receives your email address and username.",
               "**Our hosting provider**: the servers where Kiln runs.",
               "**Discord**: only if you set a webhook, it receives the activity messages you chose to send there.",
+              "**Railway**: only if you copy a database from it, we connect to it with the URL you give us, to read your data.",
               "**People you share with**: other users on a database you share can see its contents and credentials.",
               "**Authorities and others**: when the law requires it, to protect people or the Service, or in a sale or merger of the business.",
             ],
@@ -388,7 +446,7 @@ const raw: Policy[] = [
         blocks: [
           {
             type: "p",
-            text: "Our administrators can view and manage every account's databases (including credentials and data), CDN files and apps. We use this only for support, security, abuse handling and legal reasons, and administrator actions are logged. Don't store anything on Kiln that you're not comfortable with us being able to access in those cases.",
+            text: "Our administrators can view and manage every account's databases (including credentials and data), CDN files and apps. They can also change roles and limits, delete accounts, and merge two accounts into one. We use this only for support, security, abuse handling, fixing duplicate accounts and legal reasons, and administrator actions are logged. Don't store anything on Kiln that you're not comfortable with us being able to access in those cases.",
           },
         ],
       },
@@ -400,8 +458,8 @@ const raw: Policy[] = [
             type: "list",
             items: [
               "Files on the CDN are available to anyone with the link.",
-              "Your apps are available at their public addresses.",
-              "Repos you link must already be public on GitHub.",
+              "Your apps are available at their public addresses, and at any custom domain you add.",
+              "A repo you link by its public address must already be public. Private repos you connect stay private: we copy them only to build and run your app.",
             ],
           },
         ],
@@ -414,7 +472,12 @@ const raw: Policy[] = [
             type: "list",
             items: [
               "**Account information** while your account exists, and for up to {deletionDays} days after it's deleted.",
+              "**Sessions** for up to 30 days, or until you log out or sign out everywhere.",
+              "**Repository access tokens** until you disconnect them or delete your account.",
+              "**Activity log** for 12 months.",
+              "**Performance data** for 7 days.",
               "**Login and request logs** for up to {logRetentionDays} days.",
+              "**Email records** while your account exists, and for up to {deletionDays} days after it's deleted.",
               "**Your content** until you delete it, or until the account is closed. We don't keep backups, so deleted content is gone, apart from copies briefly cached by our CDN provider.",
               "We may keep some information longer when the law requires it, or to deal with abuse and disputes.",
             ],
@@ -437,7 +500,7 @@ const raw: Policy[] = [
         blocks: [
           {
             type: "p",
-            text: "You can access, correct, export and delete your information, object to or restrict how we use it, and withdraw consent where we rely on it. Many things you can do yourself in the dashboard, such as deleting databases, apps and files. For anything else, email {privacyEmail}. We may need to confirm it's you, and we aim to answer within {deletionDays} days.",
+            text: "You can access, correct, export and delete your information, object to or restrict how we use it, and withdraw consent where we rely on it. Many things you can do yourself in the dashboard and your settings: delete databases, apps and files, revoke API keys, disconnect a login or repository access, and sign out everywhere. For anything else, email {privacyEmail}. We may need to confirm it's you, and we aim to answer within {deletionDays} days.",
           },
           {
             type: "list",
@@ -474,7 +537,7 @@ const raw: Policy[] = [
         blocks: [
           {
             type: "p",
-            text: "We'll post changes to this policy here, and tell you about important ones. Questions: {privacyEmail},.",
+            text: "We'll post changes to this policy here, and tell you about important ones. Questions: {privacyEmail}.",
           },
         ],
       },
@@ -508,7 +571,7 @@ const raw: Policy[] = [
               "Malware, ransomware, exploit kits, and phishing or scam pages",
               "Content that infringes someone's copyright or other rights, see the [Copyright Policy](/legal/copyright)",
               "Harassment, threats, doxxing, or content that exploits or endangers people",
-              "Other people's personal data that you have no right to hold, including stolen data and leaked databases",
+              "Other people's personal data that you have no right to hold, including stolen data and leaked databases, and that includes copying such data in with the Railway import",
             ],
           },
         ],
@@ -523,7 +586,8 @@ const raw: Policy[] = [
               "Attacking, scanning or probing systems you don't own or have permission to test",
               "Denial-of-service attacks, spam, or sending unwanted bulk messages",
               "Credential stuffing, scraping that breaks a site's rules, or fraud",
-              "Trying to get around limits, bans or suspensions, or to access other users' data",
+              "Trying to get around limits, rate limits, bans or suspensions, for example by spreading requests across many keys or accounts, or to access other users' data",
+              "Pointing a domain at an app when you don't own it or aren't allowed to use it",
               "Using Kiln to hide the source of abuse aimed at others",
             ],
           },
@@ -538,6 +602,7 @@ const raw: Policy[] = [
             items: [
               "**No cryptocurrency mining.**",
               "**No open proxies, VPN or relay services** that others can use anonymously.",
+              "**No database servers inside apps.** Use a Kiln database instead. Apps that run PostgreSQL, MySQL, MongoDB, Redis and similar are stopped.",
               "Don't run workloads built to use all the CPU, memory, disk or network you can get.",
               "Don't store files on the CDN just to use it as free bulk storage, or to hotlink content at a scale that harms the Service.",
             ],
@@ -648,7 +713,7 @@ const raw: Policy[] = [
               "Your physical or electronic signature",
               "What was removed and where it was before",
               "A statement, under penalty of perjury, that you believe in good faith it was removed by mistake or misidentification",
-              "Your name, address and phone number, and a statement that you consent to the jurisdiction of the federal court for your address (or, outside the US), and that you'll accept service from the person who sent the original notice",
+              "Your name, address and phone number, and a statement that you consent to the jurisdiction of the federal court for your address (or, if you're outside the US, any court where we can be found), and that you'll accept service from the person who sent the original notice",
             ],
           },
           {
@@ -693,14 +758,16 @@ const raw: Policy[] = [
           {
             type: "list",
             items: [
-              "**Login.** You sign in with GitHub, so we never handle your password. Session cookies are HttpOnly, secure in production, and expire after 30 days. Requests that change data are checked against the site's origin.",
-              "**Tokens at rest.** Session tokens and API keys are stored only as hashes, and API keys are shown once. An API key can't be used to create or refresh keys.",
-              "**Secrets.** App environment variables are encrypted before they're stored.",
-              "**Databases.** Each runs in its own container with its own storage, a random password, and memory and CPU limits.",
-              "**Apps.** Each runs sandboxed with a read-only filesystem, dropped privileges, process and resource limits, and its own isolated network.",
+              "**Login.** You sign in with GitHub or Codeberg, so we never handle your password. Session cookies are HttpOnly, secure in production, and expire after 30 days. Requests that change data are checked against the site's origin. You can see your connected logins and sign out of every device from your settings.",
+              "**Tokens at rest.** Session tokens, API keys, database keys and invite links are stored only as hashes, and shown once. API keys have scopes, so a key only reaches the areas you gave it, and a key can't create or revoke other keys.",
+              "**Secrets.** App environment variables, and the tokens we hold for your connected repositories, are encrypted before they're stored.",
+              "**Repository access.** The Kiln GitHub App only gets read access to the repositories you choose, and we mint a short-lived token for each deploy. Codeberg access is read-only too.",
+              "**Databases.** Each runs in its own container with its own storage, a random password, and memory and CPU limits. Databases are on an isolated network and can't reach each other. Their management accounts are limited, and SQLite databases need a per-database signed token.",
+              "**Apps.** Each runs sandboxed with a read-only filesystem, dropped privileges, process and resource limits, and its own isolated network. Builds run in a separate, locked-down builder, and apps that try to run a database are stopped.",
               "**CDN.** Only allowed file types are accepted, file contents are checked against their type, and files are served with the right content type, `nosniff`, and a sandboxing policy for non-images.",
+              "**Rate limits.** Requests are limited per account and per address, which slows down guessing and abuse.",
               "**Transport.** Traffic to Kiln goes over HTTPS through Cloudflare.",
-              "**Admin access** is limited to staff, and admin actions are logged.",
+              "**Admin access** is limited to staff, and admin actions are logged, including role changes, deletions and account merges.",
               "**Abuse response.** We can pause or stop databases and apps and ban accounts quickly when needed.",
             ],
           },
@@ -713,8 +780,11 @@ const raw: Policy[] = [
           {
             type: "list",
             items: [
-              "Keep your API key, database passwords and secrets private, and refresh them if they might have leaked.",
+              "Keep your API keys, database passwords and secrets private, and revoke or refresh them if they might have leaked.",
+              "Give each API key only the scopes it needs, and make a separate key for each tool or script.",
+              "Don't put a key in a public web page unless you're fine with everyone using it. A database key can run any query on its database, so keep it in server code where you can.",
               "Share databases only with people you trust, since members can see the password.",
+              "When you use the GitHub App, choose \"Only select repositories\" and pick just the repos Kiln needs.",
               "Keep your own backups. We don't make any.",
               "Keep your apps' own code and dependencies up to date. We secure the platform, not what you run on it.",
             ],
@@ -768,7 +838,7 @@ const raw: Policy[] = [
               "Volumetric attacks and anything that needs many requests to prove",
               "Missing headers or settings with no demonstrated impact",
               "Problems in other people's apps or databases hosted on Kiln",
-              "Issues in third-party services we use, such as GitHub, Cloudflare or Discord",
+              "Issues in third-party services we use, such as GitHub, Codeberg, Cloudflare, Resend or Discord",
               "Reports from automated scanners with no proof of impact",
             ],
           },
