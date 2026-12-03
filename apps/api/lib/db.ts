@@ -405,4 +405,14 @@ export async function migrate() {
         )
     `;
   await sql`CREATE INDEX IF NOT EXISTS email_log_user_idx ON email_log (user_id, kind)`;
+
+  await sql`
+        CREATE TABLE IF NOT EXISTS ws_retained (
+            db_id       TEXT NOT NULL REFERENCES databases(id) ON DELETE CASCADE ON UPDATE CASCADE,
+            channel     TEXT NOT NULL,
+            data        TEXT NOT NULL,
+            updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+            PRIMARY KEY (db_id, channel)
+        )
+    `;
 }

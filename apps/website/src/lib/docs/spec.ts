@@ -917,6 +917,32 @@ export const operations: Operation[] = [
     ],
   },
   {
+    id: "db-ws",
+    method: "get",
+    path: "/db/{id}/ws",
+    tag: "Databases",
+    summary: "Realtime WebSocket",
+    description: needs(
+      "user:dbs",
+      'Upgrades to a WebSocket. Send `{type:"auth", key}` first (a `kilndb_` database key, or a `kiln_` account key), or send the key in an `Authorization` header. Then `subscribe`, `publish` (optionally with `retain`), `query` (with `body` as for the query endpoint) and `ping`. Messages from others arrive as `{type:"message", channel, data, from, ts}`. Websites must be on the database\'s allowed origins. Not available from the try-it box.',
+    ),
+    auth: "any",
+    scope: "user:dbs",
+    dbKey: true,
+    noTry: true,
+    parameters: [idParam],
+    responses: [
+      { status: 101, description: "Switched to a WebSocket" },
+      {
+        status: 403,
+        description: "This website isn't on the allowed origins",
+        example: { error: "This website isn't allowed to use this database" },
+      },
+      R404,
+      R401,
+    ],
+  },
+  {
     id: "sharing-get",
     method: "get",
     path: "/db/{id}/sharing",

@@ -497,6 +497,73 @@ const data = await res.json();`,
         ],
       },
       {
+        id: "realtime",
+        title: "Realtime with WebSockets",
+        blocks: [
+          {
+            type: "p",
+            text: "Instead of one request per query, open one WebSocket to `wss://api.kilndb.com/db/<id>/ws` and keep it open. You can run queries through it, and send and receive messages on named **channels** the moment they happen, which is how you keep several pages or apps in sync.",
+          },
+          {
+            type: "code",
+            code: `const ws = new WebSocket("wss://api.kilndb.com/db/YOUR_DB_ID/ws");
+
+ws.onopen = () => ws.send(JSON.stringify({ type: "auth", key: "kilndb_YOUR_KEY" }));
+
+ws.onmessage = (e) => {
+  const m = JSON.parse(e.data);
+  if (m.type === "ready") {
+    ws.send(JSON.stringify({ type: "subscribe", channel: "chat", replay: true }));
+    ws.send(JSON.stringify({ type: "publish", channel: "chat", data: { text: "hi" } }));
+    ws.send(JSON.stringify({ type: "query", id: 1, body: { sql: "SELECT now()" } }));
+  }
+  if (m.type === "message") console.log(m.channel, m.data);
+  if (m.type === "result") console.log(m.id, m.rows);
+};`,
+          },
+          {
+            type: "table",
+            head: ["You send", "What happens"],
+            rows: [
+              [
+                '`{type:"auth", key}`',
+                "Logs in with a database key (`kilndb_…`) or an account key with `user:dbs`. Send it first.",
+              ],
+              [
+                '`{type:"subscribe", channel, replay?}`',
+                "Start receiving a channel. With `replay: true` you also get its last saved message.",
+              ],
+              ['`{type:"unsubscribe", channel}`', "Stop receiving it."],
+              [
+                '`{type:"publish", channel, data, retain?}`',
+                "Sends `data` to everyone else listening. `retain: true` saves it as the channel's current state, `data: null` clears it.",
+              ],
+              [
+                '`{type:"query", id, body}`',
+                'Runs a query, `body` is the same as for `POST /db/<id>/query`. The answer is `{type:"result", id, …}` or `{type:"error", id, …}`.',
+              ],
+              [
+                '`{type:"ping"}`',
+                'Answered with `{type:"pong"}`. Send one every 25 seconds or so on a quiet connection.',
+              ],
+            ],
+          },
+          {
+            type: "list",
+            items: [
+              'Messages from others arrive as `{type:"message", channel, data, from, ts}`. You don\'t get your own back.',
+              "Channel names are 1 to 64 letters, numbers and `_ . : -`. Each message can be up to 32 KB, you can listen to 50 channels at once, and a database can save 100 channels.",
+              "Websites need to be listed under **Allowed origins**, and must use a database key, the same as for queries.",
+              "Up to 100 connections per database. Too many messages too fast get an error and then a disconnect.",
+            ],
+          },
+          {
+            type: "note",
+            text: "Saved state survives restarts, but it's meant for live state like positions, scores or presence. Keep your real data in the database and read and write it with `query`.",
+          },
+        ],
+      },
+      {
         id: "manage",
         title: "Start, pause and delete",
         blocks: [

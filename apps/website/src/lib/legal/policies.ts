@@ -161,10 +161,11 @@ const raw: Policy[] = [
           {
             type: "list",
             items: [
+              "**We can refuse service.** We reserve the right to refuse service to anyone, for any reason, at any time.",
               "**You can stop at any time.** Delete your content, and contact {contactEmail} to close your account.",
-              "**We can suspend or end your access** if you break these Terms or the Acceptable Use Policy, if your use puts the Service or others at risk, or if the law requires it. We'll try to tell you first, but we may act immediately when we have to.",
+              "**We can suspend or end your access** at any time, including if you break these Terms or the Acceptable Use Policy, if your use puts the Service or others at risk, or if the law requires it. We'll try to tell you first, but we may act immediately when we have to.",
               "**What suspension does.** We may pause or stop your databases and apps, block your access, and remove content that breaks our rules. A banned account can't use the dashboard or the API.",
-              "**Appeals.** If you think we got it wrong, contact us on our [Discord](/discord) or at {contactEmail}.",
+              "**Appeals.** We don't have to give a reason, but if you think we got it wrong, contact us on our [Discord](/discord) or at {contactEmail}.",
               "Sections that by their nature should survive termination do, including 5 to 8 and 11 to 16.",
             ],
           },

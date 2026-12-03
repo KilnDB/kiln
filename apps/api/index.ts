@@ -34,6 +34,11 @@ import { migrationRoutes } from "./lib/routes/migrations";
 import { failInterruptedMigrations } from "./lib/services/migrations";
 import { codebergRoutes } from "./lib/routes/codeberg";
 import { emailAssetRoutes } from "./lib/routes/emailassets";
+import {
+  dbSocketHandlers,
+  upgradeDbSocket,
+  type WsData,
+} from "./lib/services/realtime";
 
 const routes: Record<string, Handler> = {
   "GET /health": () => Response.json({ ok: true }),
@@ -70,8 +75,9 @@ startMetrics();
 setTimeout(pruneActivity, 60_000);
 setInterval(pruneActivity, 24 * 60 * 60 * 1000);
 
-Bun.serve({
+Bun.serve<WsData>({
   port: 4000,
+  websocket: dbSocketHandlers,
   idleTimeout: 120,
   maxRequestBodySize: env.MAX_UPLOAD_BYTES + 1024 * 1024,
   async fetch(req, server) {
@@ -83,6 +89,22 @@ Bun.serve({
       const res = await preflight(req, url);
       logRequest(req, url, res.status, startedAt, ip);
       return res;
+    }
+
+    if (req.headers.get("upgrade")?.toLowerCase() === "websocket") {
+      const m = /^\/db\/([^/]+)\/ws$/.exec(url.pathname);
+      if (m) {
+        const rate = checkRate(req, ip, "GET", url.pathname);
+        if (!rate.ok) return withCors(req, tooMany(rate));
+
+        const res = await upgradeDbSocket(req, server, ip, m[1]!);
+        if (!res) {
+          logRequest(req, url, 101, startedAt, ip);
+          return; /* the connection has been upgraded */
+        }
+        logRequest(req, url, res.status, startedAt, ip);
+        return withCors(req, res);
+      }
     }
 
     const matched = match(req.method, url.pathname);
