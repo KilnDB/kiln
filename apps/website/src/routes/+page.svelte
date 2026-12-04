@@ -16,6 +16,7 @@
     import SketchArrow from "#lib/components/homepage/SketchArrow.svelte";
     import MetricsComparison from "#lib/components/homepage/MetricsComparison.svelte";
     // import UserMenu from "#lib/components/homepage/UserMenu.svelte";
+    import OpenSourceCard from "#lib/components/homepage/OpenSourceCard.svelte";
 
     onMount(async () => {
         await loadUser();
@@ -74,25 +75,29 @@
         <div class="about-art"><CatLoaf /></div>
     </section>
 
-    <section class="soon">
-        <h2>
-            {#each content.soon.lines as line}
-                <span>{line}</span>
-            {/each}
-        </h2>
-        <div class="soon-grid">
-            <div class="copy">
-                {#each content.soon.body as p}
-                    <p>{p}</p>
+    <div class="split">
+        <section class="soon">
+            <h2>
+                {#each content.soon.lines as line}
+                    <span>{line}</span>
                 {/each}
+            </h2>
+            <div class="soon-grid">
+                <div class="copy">
+                    {#each content.soon.body as p}
+                        <p>{p}</p>
+                    {/each}
+                </div>
+                <div class="panel">
+                    <div class="a"><Cat /></div>
+                    <div class="b"><CatPeek /></div>
+                    <div class="c"><CatSleep /></div>
+                </div>
             </div>
-            <div class="panel">
-                <div class="a"><Cat /></div>
-                <div class="b"><CatPeek /></div>
-                <div class="c"><CatSleep /></div>
-            </div>
-        </div>
-    </section>
+        </section>
+
+        <OpenSourceCard {...content.openSource} />
+    </div>
 
     <section class="features" id="features">
         <h2>{content.featuresTitle}</h2>
@@ -243,7 +248,7 @@
     }
 
     .about-code {
-        min-width: 0; 
+        min-width: 0;
     }
 
     .about-art {
@@ -411,6 +416,27 @@
 
     td:last-child {
         color: var(--muted);
+    }
+
+    .split {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: clamp(1rem, 3vw, 3rem);
+        align-items: center;
+        max-width: 1280px;
+        margin: 0 auto;
+        padding-inline: clamp(1rem, 3vw, 2rem);
+    }
+
+    .split .soon-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    @media (max-width: 900px) {
+        .split {
+            grid-template-columns: minmax(0, 1fr);
+        }
     }
 
     .cta {

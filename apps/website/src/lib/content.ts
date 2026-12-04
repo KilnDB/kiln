@@ -34,6 +34,16 @@ export const content = {
       "Host a full backend on our end and no worries for you.",
     ],
   },
+  openSource: {
+    title: "We're open source.",
+    body: [
+      "Kiln is officially open source and is accepting pull requests to make it better. You can contribute to any component in the monorepo.",
+    ],
+    link: {
+      label: "Contribute",
+      href: "https://github.com/kilndb/kiln",
+    },
+  },
   featuresTitle: "Features",
   features: [
     {
