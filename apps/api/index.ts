@@ -34,6 +34,7 @@ import { migrationRoutes } from "./lib/routes/migrations";
 import { failInterruptedMigrations } from "./lib/services/migrations";
 import { codebergRoutes } from "./lib/routes/codeberg";
 import { emailAssetRoutes } from "./lib/routes/emailassets";
+import { referralRoutes } from "./lib/routes/referrals";
 import {
   dbSocketHandlers,
   upgradeDbSocket,
@@ -65,6 +66,7 @@ const routes: Record<string, Handler> = {
   ...migrationRoutes,
   ...codebergRoutes,
   ...emailAssetRoutes,
+  ...referralRoutes,
 };
 
 const match = createRouter(routes);

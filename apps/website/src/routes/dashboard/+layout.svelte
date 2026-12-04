@@ -12,7 +12,7 @@
         LayoutDashboard,
         LogOut,
         Settings,
-        Shield,
+        Share2,
     } from "lucide-svelte";
     import BannedNotice from "#lib/components/internal/BannedNotice.svelte";
     import BetaWelcome from "#lib/components/internal/BetaWelcome.svelte";
@@ -47,6 +47,7 @@
                 { href: "/dashboard/api-key", label: "API keys", icon: KeyRound },
                 { href: "/dashboard/rate-limits", label: "Rate limits", icon: Gauge },
                 { href: "/settings/account", label: "Settings", icon: Settings },
+                { href: "/dashboard/referrals", label: "Referrals", icon: Share2 },
             ],
         },
     ]);
@@ -55,7 +56,7 @@
         item.exact ? page.url.pathname === item.href : page.url.pathname.startsWith(item.href);
 
     onMount(async () => {
-        await loadUser(); 
+        await loadUser();
         if (!auth.user) await goto("/?signin=1");
     });
 

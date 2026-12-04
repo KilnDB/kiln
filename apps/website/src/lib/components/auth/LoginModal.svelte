@@ -22,6 +22,7 @@
     let notice = $state("");
     let available = $state<string[]>(["github"]);
     let asked = false;
+    let invited = $state(false);
 
     let providers = $derived(PROVIDERS.filter((p) => p.enabled && available.includes(p.id)));
 
@@ -30,11 +31,13 @@
         if (!params.has("signin")) return;
 
         notice = NOTICES[params.get("error") ?? ""] ?? "";
+        invited = params.get("invited") === "1";
         openLogin();
 
         const next = new URL(page.url.href);
         next.searchParams.delete("signin");
         next.searchParams.delete("error");
+        next.searchParams.delete("invited");
 
         void goto(next.pathname + next.search + next.hash, { replaceState: true }).then(() => {
             dialog?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
@@ -50,7 +53,10 @@
     });
 
     $effect(() => {
-        if (!loginModal.open) notice = "";
+        if (!loginModal.open) {
+            notice = "";
+            invited = false;
+        }
     });
 
     $effect(() => {
@@ -107,6 +113,7 @@
             <div class="brand">kiln</div>
             <h2 id="login-title">Sign in to Kiln</h2>
             <p class="sub">Sign in or create an account to continue</p>
+            {#if invited}<div class="invited">You've been invited to Kiln. Sign in to get started.</div>{/if}
 
             {#if notice}<div class="notice" role="alert">{notice}</div>{/if}
 
@@ -162,6 +169,16 @@
         box-shadow: 0 30px 80px var(--shadow);
         text-align: center;
         animation: pop 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    .invited {
+        margin: -0.5rem 0 1.1rem;
+        padding: 0.7rem 0.9rem;
+        border: 1px solid var(--accent-2);
+        border-radius: 10px;
+        background: rgba(240, 198, 133, 0.12);
+        color: var(--accent);
+        font-size: 0.9rem;
     }
 
     .x {

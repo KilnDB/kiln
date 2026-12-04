@@ -559,6 +559,35 @@ export const operations: Operation[] = [
     ],
   },
   {
+    id: "referrals",
+    method: "get",
+    path: "/referrals",
+    tag: "Account",
+    summary: "Your referrals",
+    description:
+      "Your referral link, how many people opened it (once per person per day), how many signed up through it, and who. Works with any API key.",
+    auth: "any",
+    responses: [
+      {
+        status: 200,
+        description: "Your link and numbers",
+        example: {
+          link: "https://kilndb.com/r/1",
+          clicks: 12,
+          signups: 3,
+          referrals: [
+            {
+              username: "newfriend",
+              avatar_url: "https://avatars.githubusercontent.com/u/1?v=4",
+              joined_at: "2026-12-01T10:00:00.000Z",
+            },
+          ],
+        },
+      },
+      R401,
+    ],
+  },
+  {
     id: "rate-limits",
     method: "get",
     path: "/rate-limits",

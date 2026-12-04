@@ -196,6 +196,24 @@ export const guides: Guide[] = [
         ],
       },
       {
+        id: "referrals",
+        title: "Referrals",
+        blocks: [
+          {
+            type: "p",
+            text: "Share your referral link, `https://kilndb.com/r/<your id>`, which is on the **Referrals** page in the dashboard. When someone opens it and then creates a new Kiln account, they show up in your list and you get a notification.",
+          },
+          {
+            type: "list",
+            items: [
+              "Only brand-new accounts count, and each account is credited to one person: the link it came through.",
+              "The page shows how many people opened your link, how many signed up, and who. You can see their username and when they joined, nothing else.",
+              "A link opened in one browser is remembered there for 30 days. If you're already logged in when you open someone's link, nothing is tracked.",
+            ],
+          },
+        ],
+      },
+      {
         id: "delete",
         title: "Closing your account",
         blocks: [

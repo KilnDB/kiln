@@ -32,6 +32,7 @@ import { describeAgent, logActivity } from "../services/activity";
 import { BETA_COOKIE, betaCookie, redeemBetaInvite } from "../services/beta";
 import { saveCodebergToken } from "../services/codeberg-repos";
 import { sendWelcomeEmail } from "../email";
+import { REF_COOKIE, recordReferral, refCookie } from "../services/referrals";
 
 type Mode = "login" | "link" | "repos";
 
@@ -154,9 +155,16 @@ async function finish(
       notify: true,
     });
 
-    if (created) void sendWelcomeEmail(user, provider);
+    if (created) {
+      void sendWelcomeEmail(user, provider);
+      void recordReferral(user, getCookie(req, REF_COOKIE));
+    }
 
-    const cookies = [sessionCookie(sessionToken), clearStateCookie()];
+    const cookies = [
+      sessionCookie(sessionToken),
+      clearStateCookie(),
+      refCookie("", 0),
+    ];
     let destination = env.FRONTEND_URL;
 
     const invite = getCookie(req, BETA_COOKIE);

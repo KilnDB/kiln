@@ -289,6 +289,11 @@ const raw: Policy[] = [
                 "So any of your logins gets you into the same account",
               ],
               [
+                "Referrals",
+                "If you share your referral link: how many people open it, counted once a day per visitor using a scrambled version of their IP address that can't be turned back into it, and the usernames of people who sign up through it. If you sign up through someone's link, we keep who sent you, and they can see your username and when you joined.",
+                "To show referral numbers",
+              ],
+              [
                 "Repository access",
                 "If you connect private repos: your GitHub App installation ids and a short-lived GitHub token, and for Codeberg a read-only access token. Tokens are kept encrypted, and we only use them to list your repos and clone the one you choose.",
                 "To build apps from your repositories",
@@ -395,6 +400,11 @@ const raw: Policy[] = [
                 "Remembers your name, avatar and role so pages load faster.",
               ],
               [
+                "`kiln_ref`",
+                "Cookie",
+                "Remembers whose referral link you opened, for up to 30 days or until you sign up. Only set when you open a referral link.",
+              ],
+              [
                 "`kiln_theme`",
                 "Local storage",
                 "Remembers whether you chose the dark, light or system look.",
@@ -478,6 +488,7 @@ const raw: Policy[] = [
               "**Activity log** for 12 months.",
               "**Performance data** for 7 days.",
               "**Login and request logs** for up to {logRetentionDays} days.",
+              "**Referral visit counts** for 90 days, and who referred whom for as long as both accounts exist.",
               "**Email records** while your account exists, and for up to {deletionDays} days after it's deleted.",
               "**Your content** until you delete it, or until the account is closed. We don't keep backups, so deleted content is gone, apart from copies briefly cached by our CDN provider.",
               "We may keep some information longer when the law requires it, or to deal with abuse and disputes.",

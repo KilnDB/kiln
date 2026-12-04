@@ -103,7 +103,8 @@ export function classify(
     path.startsWith("/auth/github") ||
     path.startsWith("/auth/codeberg") ||
     path.startsWith("/beta/") ||
-    path.startsWith("/invites/")
+    path.startsWith("/invites/") ||
+    path.startsWith("/r/")
   )
     return "auth";
   if (/^\/github\/(install|connect|callback)$/.test(path)) return "auth";

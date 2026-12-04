@@ -415,4 +415,27 @@ export async function migrate() {
             PRIMARY KEY (db_id, channel)
         )
     `;
+
+  await sql`
+      CREATE TABLE IF NOT EXISTS referrals (
+          id           BIGSERIAL PRIMARY KEY,
+          referrer_id  BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          referred_id  BIGINT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+          created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+          CHECK (referrer_id <> referred_id)
+      )
+  `;
+  await sql`CREATE INDEX IF NOT EXISTS referrals_referrer_idx ON referrals (referrer_id, created_at DESC)`;
+
+  await sql`
+      CREATE TABLE IF NOT EXISTS referral_clicks (
+          referrer_id  BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          day          DATE NOT NULL DEFAULT current_date,
+          visitor      TEXT NOT NULL,
+          PRIMARY KEY (referrer_id, day, visitor)
+      )
+  `;
+
+  /* null = never decided, the first time someone opens their Referrals page it becomes true */
+  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_public BOOLEAN`;
 }

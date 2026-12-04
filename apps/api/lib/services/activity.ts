@@ -294,6 +294,12 @@ export function describe(r: ActivityRow): {
         extra: null,
         link: "/dashboard/cdn",
       };
+    case "referral.joined":
+      return {
+        message: `@${d.username} joined through your referral link`,
+        extra: null,
+        link: "/dashboard/referrals",
+      };
 
     default:
       return { message: r.kind, extra: null, link: null };
