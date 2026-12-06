@@ -1,77 +1,69 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { env } from "./lib/env";
-import { ImageRejectedError, deleteImage, processImage } from "./lib/process";
+import {
+    FILE_KINDS,
+    ImageRejectedError,
+    deleteImage,
+    processImage,
+    storeFile,
+} from "./lib/process";
 
-function isAuthorized(req: Request) {
-  const header = req.headers.get("authorization") ?? "";
-  const token = header.startsWith("Bearer ") ? header.slice(7) : "";
-  const digest = (value: string) => createHash("sha256").update(value).digest();
-  return timingSafeEqual(digest(token), digest(env.PROCESSOR_API_KEY));
-}
+const authorized = (req: Request) => req.headers.get("x-api-key") === env.PROCESSOR_API_KEY;
 
 Bun.serve({
-  port: env.PORT,
-  idleTimeout: 120,
-  maxRequestBodySize: env.MAX_UPLOAD_BYTES + 1024 * 1024,
+    port: env.PORT,
+    maxRequestBodySize: env.MAX_FILE_BYTES + 1024 * 1024,
+    async fetch(req) {
+        const startedAt = performance.now();
+        const url = new URL(req.url);
 
-  async fetch(req) {
-    const url = new URL(req.url);
-    const route = `${req.method} ${url.pathname}`;
-
-    try {
-      if (route === "GET /health") return Response.json({ ok: true });
-
-      if (route === "POST /process") {
-        if (!isAuthorized(req)) {
-          return Response.json({ error: "Unauthorized" }, { status: 401 });
-        }
-
-        let file: unknown;
+        let res: Response;
         try {
-          file = (await req.formData()).get("file");
-        } catch {
-          return Response.json(
-            { error: "Expected multipart/form-data with a 'file' field" },
-            { status: 400 },
-          );
-        }
-        if (!(file instanceof File)) {
-          return Response.json(
-            { error: "Missing 'file' field" },
-            { status: 400 },
-          );
-        }
-        if (file.size > env.MAX_UPLOAD_BYTES) {
-          return Response.json({ error: "File too large" }, { status: 413 });
+            if (url.pathname === "/health") {
+                res = Response.json({ ok: true });
+            } else if (!authorized(req)) {
+                res = Response.json({ error: "Unauthorized" }, { status: 401 });
+            } else if (req.method === "POST" && url.pathname === "/images") {
+                const form = await req.formData();
+                const file = form.get("file");
+                const kind = String(form.get("kind") ?? "image");
+
+                if (!(file instanceof File) || file.size === 0) {
+                    res = Response.json({ error: "Missing file" }, { status: 400 });
+                } else if (kind === "image") {
+                    if (file.size > env.MAX_UPLOAD_BYTES) {
+                        res = Response.json({ error: "File too large" }, { status: 413 });
+                    } else {
+                        res = Response.json(await processImage(Buffer.from(await file.arrayBuffer())), { status: 201 });
+                    }
+                } else if (FILE_KINDS.has(kind)) {
+                    if (file.size > env.MAX_FILE_BYTES) {
+                        res = Response.json({ error: "File too large" }, { status: 413 });
+                    } else {
+                        res = Response.json(await storeFile(file), { status: 201 });
+                    }
+                } else {
+                    res = Response.json({ error: "Unknown kind" }, { status: 400 });
+                }
+            } else if (req.method === "DELETE" && url.pathname.startsWith("/images/")) {
+                const id = url.pathname.slice("/images/".length);
+                await deleteImage(id, url.searchParams.get("kind") ?? undefined);
+                res = new Response(null, { status: 204 });
+            } else {
+                res = Response.json({ error: "Not found" }, { status: 404 });
+            }
+        } catch (err) {
+            if (err instanceof ImageRejectedError) {
+                res = Response.json({ error: err.message }, { status: err.status });
+            } else {
+                console.error(err);
+                res = Response.json({ error: "Processing failed" }, { status: 500 });
+            }
         }
 
-        const result = await processImage(
-          Buffer.from(await file.arrayBuffer()),
-        );
-        return Response.json(result, { status: 201 });
-      }
-
-      const deleteMatch =
-        req.method === "DELETE"
-          ? /^\/images\/([a-f0-9]{32})$/.exec(url.pathname)
-          : null;
-      if (deleteMatch) {
-        if (!isAuthorized(req)) {
-          return Response.json({ error: "Unauthorized" }, { status: 401 });
-        }
-        await deleteImage(deleteMatch[1]!);
-        return new Response(null, { status: 204 });
-      }
-
-      return Response.json({ error: "Not found" }, { status: 404 });
-    } catch (err) {
-      if (err instanceof ImageRejectedError) {
-        return Response.json({ error: err.message }, { status: err.status });
-      }
-      console.error(err);
-      return Response.json({ error: "Internal server error" }, { status: 500 });
-    }
-  },
+        const ms = Math.round(performance.now() - startedAt);
+        console.log(`${req.method} ${url.pathname} ${res.status} ${ms}ms`);
+        return res;
+    },
 });
 
 console.log(`running:${env.PORT}`);
