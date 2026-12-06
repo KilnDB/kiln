@@ -51,6 +51,7 @@ Kiln is a hosting platform that makes running databases and apps simple. It's in
 
 - Upload images (resized to WebP), video, audio, documents, fonts and zips
 - Served from a CDN server with range request support
+- Using Cloudflare S3 buckets
 
 ### Around it all
 
@@ -103,32 +104,9 @@ cd apps/database && docker compose up -d && cd ../..
 bun run dev
 ```
 
-The settings you will most likely need:
-
-| Setting                                                           | What it's for                                        |
-| ----------------------------------------------------------------- | ---------------------------------------------------- |
-| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_REDIRECT_URI` | Logging in with GitHub                               |
-| `RUNNER_API_KEY`                                                  | Shared secret between the API and the runner         |
-| `APP_SECRET_KEY`                                                  | Encrypts app environment variables and GitHub tokens |
-| `GITHUB_WEBHOOK_SECRET`                                           | Push-to-deploy                                       |
-| `DB_PUBLIC_HOST`, `DB_INTERNAL_HOST`                              | Connection strings for hosted databases              |
-| `CLOUDFLARE_*`, `APPS_DOMAIN`                                     | Optional, for custom domains                         |
-
 Each app has a `.env.example` listing everything it reads. Generate secrets with `openssl rand -hex 24`.
 
 Kiln uses Bun across the whole project, and almost everything is TypeScript.
-
-## Roadmap
-
-- [x] Databases for four engines, with sharing and webhooks
-- [x] CDN hosting
-- [x] App hosting with push-to-deploy and custom domains
-- [x] Metrics, activity log and notifications
-- [ ] Persistent volumes and folder uploads for apps
-- [ ] Read-only database keys
-- [ ] Custom domains for the CDN
-- [ ] More database engines
-- [ ] Pricing tiers from free to enterprise, with monthly and yearly billing
 
 ## Contributing
 
@@ -137,4 +115,3 @@ Pull requests are welcome. Open an issue first for anything big so we can talk i
 ## Security
 
 Found a vulnerability? Please report it through [the security page](https://kilndb.com/legal/security) instead of opening a public issue.
-"crack my buns" - brock
