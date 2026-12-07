@@ -33,42 +33,6 @@
         min-height: 100vh;
     }
 
-    .top {
-        position: sticky;
-        top: 0;
-        z-index: 10;
-        display: flex;
-        align-items: center;
-        gap: 0.9rem;
-        padding: 0.9rem 1.5rem;
-        background: rgba(26, 26, 26, 0.85);
-        backdrop-filter: blur(10px);
-        border-bottom: 1px solid var(--line);
-    }
-
-    .brand {
-        font-family: var(--font-display);
-        font-size: 2rem;
-        line-height: 1;
-        text-decoration: none;
-    }
-
-    nav {
-        display: flex;
-        gap: 1.5rem;
-        margin-left: auto;
-    }
-
-    nav a {
-        color: var(--muted);
-        font-weight: 500;
-        text-decoration: none;
-    }
-
-    nav a:hover {
-        color: var(--fg);
-    }
-
     .draft {
         padding: 0.6rem 1.5rem;
         background: #5a1d1d;
