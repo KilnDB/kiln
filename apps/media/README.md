@@ -10,8 +10,8 @@ Written in Go, with [Pion](https://github.com/pion/webrtc) for WebRTC.
 
 Settings come from the environment, or from a `.env` file in this folder (see `.env.example`).
 
-| Setting | Default | What it does                 |
-| ------- | ------- | ---------------------------- |
+| Setting | Default | What it does                   |
+| ------- | ------- | ------------------------------ |
 | `PORT`  | `4400`  | The port the server listens on |
 
 ## Planned
