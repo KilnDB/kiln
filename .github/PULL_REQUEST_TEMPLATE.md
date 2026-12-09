@@ -19,4 +19,4 @@ _Put an `x` in the boxes that apply. You can also fill these out after creating 
 - [ ] I have read the Contribution doc
 - [ ] I have added necessary documentation (if appropriate)
 - [ ] Any dependent changes have been merged
-- [ ]
+- [ ] If AI generated/assisted, select this
