@@ -85,6 +85,10 @@ Check out the [configuration docs](docs/configuration.md)
 
 Kiln uses Bun across the whole project, and almost everything is TypeScript.
 
+## License
+
+This project is licensed under AGPL-3.0.
+
 ## Contributing
 
 Pull requests are welcome. Open an issue first for anything big so we can talk it through.
