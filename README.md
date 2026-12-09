@@ -32,7 +32,7 @@ Kiln is a hosting platform that makes running databases and apps simple. It's in
 
 ### Databases
 
-- **Postgres, Redis, MongoDB and SQLite** (libSQL), each in its own container
+- **Postgres, Redis, MongoDB, Clickhouse, and SQLite** (libSQL), each in its own container
 - Pause, start, restart, rename and delete from the dashboard
 - A built-in **studio** with an SQL editor and a table editor
 - **Sharing** through invite links, up to 10 people per database, as member or manager
@@ -68,18 +68,6 @@ run:
 
 ## How it fits together
 
-```mermaid
-flowchart LR
-    You([You]) --> Web["Dashboard<br/>SvelteKit"]
-    Web --> API["API<br/>Bun"]
-    API --> Meta[("Kiln's own<br/>Postgres")]
-    API --> DBs["Database containers<br/>Postgres · Redis · Mongo · SQLite"]
-    API --> Runner["Runner<br/>builds and runs apps"]
-    API --> Proc["Image processor"] --> Files[("Files")] --> CDN["CDN server"]
-    Visitors([Visitors]) --> Runner
-    Runner --> Apps["App containers"]
-```
-
 | Folder                 | What it is                                        |
 | ---------------------- | ------------------------------------------------- |
 | `apps/website`         | The site, docs and dashboard (SvelteKit)          |
@@ -93,18 +81,7 @@ flowchart LR
 
 You need [Bun](https://bun.com), Docker (with the `docker-buildx` plugin) and a GitHub OAuth app for login.
 
-```bash
-bun install
-
-# Kiln's own Postgres (set POSTGRES_PASSWORD in apps/database/.env first)
-cd apps/database && docker compose up -d && cd ../..
-
-# copy .env.example to .env in each app and fill it in
-# then start everything:
-bun run dev
-```
-
-Each app has a `.env.example` listing everything it reads. Generate secrets with `openssl rand -hex 24`.
+Check out the [configuration docs](docs/configuration.md)
 
 Kiln uses Bun across the whole project, and almost everything is TypeScript.
 

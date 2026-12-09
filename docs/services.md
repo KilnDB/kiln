@@ -4,7 +4,7 @@ Kiln runs various services within the monorepo. All of the apps included are nee
 
 ## CDN
 
-We use our CDN service to serve images and files for users. This is used as a extra perk and comes with the Enterprise tier plan.
+We use our CDN service to serve images and files for users. This is used as a extra perk and comes with the Enterprise tier plan. We store the files in a Cloudflare S3 bucket.
 
 ## API
 
@@ -12,8 +12,7 @@ Our API manages the whole operation basically. The API is used for login, auth, 
 
 ## image-processor
 
-The image processor explains itself, it processes images... maybe videos too... idk im too lazy to make it work.
-use imagemagick bro(dy)
+The image processor explains itself, it processes images... maybe videos too... idk im too lazy to make it work. The images get sent to the CDN server and then sent to the S3 bucket.
 
 ## Database
 

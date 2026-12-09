@@ -1,0 +1,8 @@
+run:
+  port: 3000
+  env:
+    NODE_ENV: production
+
+resources:
+  memory: 512m
+  cpu: 0.5
