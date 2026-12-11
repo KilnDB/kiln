@@ -1,0 +1,93 @@
+name: Bug Report
+description: Report something that isn't working as expected.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug!
+
+        Please provide as much detail as possible so we can investigate.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Clearly describe the issue you're experiencing.
+      placeholder: Describe what happened...
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+      description: How can we reproduce this issue?
+      placeholder: |
+        1. Start...
+        2. Navigate to...
+        3. Perform...
+        4. Observe the issue.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: What did you expect to happen?
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual Behavior
+      description: What actually happened?
+    validations:
+      required: true
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected Component
+      description: Which part of Kiln is affected?
+      options:
+        - API
+        - Database Services
+        - CDN
+        - Image Processor
+        - Runner
+        - Website
+        - Other
+        - Not sure
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version / Commit
+      description: Which version or commit of Kiln are you running?
+      placeholder: e.g. v0.1.0 or commit SHA
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / Additional Context
+      description: Include relevant logs, screenshots, or additional information.
+      render: text
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I have checked that this issue has not already been reported.
+          required: true
+        - label: I have provided enough information to reproduce the issue.
+          required: true
+        - label: I have removed any sensitive information from logs and screenshots.
+          required: true

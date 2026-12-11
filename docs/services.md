@@ -1,20 +1,78 @@
 # Services
 
-Kiln runs various services within the monorepo. All of the apps included are needed to fully function Kiln.
+Kiln consists of several services and supporting infrastructure components that make up the platform.
 
-## CDN
+The services are maintained within a single monorepo, with each application responsible for a specific part of Kiln.
 
-We use our CDN service to serve images and files for users. This is used as a extra perk and comes with the Enterprise tier plan.
+## Services
+
+- `api` - Main platform API
+- `cdn` - File and image delivery
+- `image-processor` - Image processing
+- `runner` - Application and container execution
+- `website` - Kiln website
+- `postgresql` - Primary platform database
+- `cloudflare-r2` - Object storage for CDN files
 
 ## API
 
-Our API manages the whole operation basically. The API is used for login, auth, IP logging, etc. It is crucially needed to let users talk to their database so they can run their product. We are currently working on the V1 API as of now and don't plan to make a V2 API unless we need to.
+The API is the central entry point for Kiln. It handles platform operations and communication between users, the website, and other services.
 
-## image-processor
+The API is responsible for authentication, account management, IP logging, permissions, and database access management.
 
-The image processor explains itself, it processes images... maybe videos too... idk im too lazy to make it work.
-use imagemagick bro(dy)
+The API is also responsible for managing user resources and allowing users to interact with their databases.
 
-## Database
+We are currently developing the V1 API. There are currently no plans for a V2 API unless future requirements make one necessary.
 
-We use PostgreSQL as our main SQL database so we can store user's info including GitHub token they authorized, image IDs, etc.
+## CDN
+
+The CDN service is used for serving images and files to users.
+
+Files are stored in a Cloudflare R2 bucket, which acts as the persistent object storage for the CDN.
+
+The CDN is offered as an additional benefit under the Enterprise subscription tier.
+
+The CDN and object storage are separate components. The CDN handles file delivery, while R2 provides persistent storage.
+
+## Image Processor
+
+The image processor handles image processing operations for Kiln.
+
+Images are processed before being stored and served through the CDN. Once processing is complete, the resulting files are sent to the CDN storage pipeline and stored in the associated R2 bucket.
+
+Video processing may be supported in the future.
+
+## Runner
+
+The runner is responsible for executing customer applications deployed to Kiln.
+
+It manages the runtime environments in which customer applications run, handling their execution within containers.
+
+The runner is a core component of Kiln's application hosting functionality.
+
+## Website
+
+The website is the frontend for Kiln.
+
+It provides users with an interface to interact with the platform, manage their resources, and access Kiln's functionality.
+
+## Other Services
+
+These components provide supporting functionality for the platform and are not necessarily exposed publicly.
+
+- `postgresql` - Primary platform database
+- `cloudflare-r2` - Object storage
+
+### PostgreSQL
+
+PostgreSQL is used as Kiln's primary platform database.
+
+It stores internal platform information, including user accounts, authorized GitHub integration credentials, image IDs, and other platform-related data.
+
+This database is separate from the databases provisioned for Kiln users.
+
+### Cloudflare R2
+
+Cloudflare R2 is used for persistent object storage.
+
+It stores files uploaded to Kiln's CDN and provides the underlying storage layer independently of the CDN application.
