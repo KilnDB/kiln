@@ -1,10 +1,10 @@
 <script lang="ts">
-    import { Box, Database, Image as ImageIcon, KeyRound, Trash2 } from "lucide-svelte";
+    import { Box, Database, Image as ImageIcon, KeyRound, Trash2, Radio } from "lucide-svelte";
     import { fmtDate, type ApiKeyInfo } from "#lib/api.ts";
 
     let { apiKey, onrevoke }: { apiKey: ApiKeyInfo; onrevoke: (key: ApiKeyInfo) => void } = $props();
 
-    const ICONS: Record<string, any> = { "user:dbs": Database, "user:apps": Box, "user:cdn": ImageIcon };
+    const ICONS: Record<string, any> = { "user:dbs": Database, "user:apps": Box, "user:cdn": ImageIcon, "user:ingests": Radio, };
 </script>
 
 <div class="row">

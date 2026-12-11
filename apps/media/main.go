@@ -1,33 +1,55 @@
+// The Kiln media server: live video in over WHIP, live video out to the embeddable player.
 package main
 
 import (
 	"bufio"
 	"context"
-	"encoding/json"
 	"errors"
 	"log"
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
 )
 
+type config struct {
+	Port       string
+	APIURL     string
+	PublicURL  string
+	PublicIP   string
+	UDPPort    int
+	MaxIngests int
+	Loopback   bool
+}
+
+func loadConfig() config {
+	return config{
+		Port:       env("PORT", "4400"),
+		APIURL:     env("API_URL", "http://localhost:4000"),
+		PublicURL:  strings.TrimRight(env("PUBLIC_URL", "http://localhost:4400"), "/"),
+		PublicIP:   env("PUBLIC_IP", ""),
+		UDPPort:    envInt("MEDIA_UDP_PORT", 4401),
+		MaxIngests: envInt("MAX_INGESTS", 100),
+		Loopback:   env("MEDIA_LOOPBACK", "") == "1",
+	}
+}
+
 func main() {
 	loadEnv(".env")
+	cfg := loadConfig()
 
-	port := env("PORT", "4400")
+	srv, err := newServer(cfg)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer srv.close()
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]bool{"ok": true})
-	})
-
-	srv := &http.Server{
-		Addr:              ":" + port,
-		Handler:           logRequests(mux),
+	httpServer := &http.Server{
+		Addr:              ":" + cfg.Port,
+		Handler:           srv.routes(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
@@ -35,8 +57,8 @@ func main() {
 	defer stop()
 
 	go func() {
-		log.Printf("media server running :%s", port)
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		log.Printf("media server running :%s, video on udp :%d", cfg.Port, cfg.UDPPort)
+		if err := httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatal(err)
 		}
 	}()
@@ -45,7 +67,7 @@ func main() {
 
 	shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	if err := srv.Shutdown(shutdown); err != nil {
+	if err := httpServer.Shutdown(shutdown); err != nil {
 		log.Printf("shutdown: %v", err)
 	}
 }
@@ -53,6 +75,13 @@ func main() {
 func env(name, fallback string) string {
 	if v := os.Getenv(name); v != "" {
 		return v
+	}
+	return fallback
+}
+
+func envInt(name string, fallback int) int {
+	if n, err := strconv.Atoi(os.Getenv(name)); err == nil && n > 0 {
+		return n
 	}
 	return fallback
 }
