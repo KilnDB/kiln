@@ -1,5 +1,5 @@
 {
-  "name": "kiln-media",
+  "name": "media",
   "private": true,
   "scripts": {
     "dev": "go run .",

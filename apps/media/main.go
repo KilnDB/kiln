@@ -22,6 +22,7 @@ type config struct {
 	PublicIP   string
 	UDPPort    int
 	MaxIngests int
+	MaxViewers int
 	Loopback   bool
 }
 
@@ -33,6 +34,7 @@ func loadConfig() config {
 		PublicIP:   env("PUBLIC_IP", ""),
 		UDPPort:    envInt("MEDIA_UDP_PORT", 4401),
 		MaxIngests: envInt("MAX_INGESTS", 100),
+		MaxViewers: envInt("MAX_VIEWERS", 200),
 		Loopback:   env("MEDIA_LOOPBACK", "") == "1",
 	}
 }

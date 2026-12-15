@@ -26,12 +26,25 @@ If the same account connects again, the new stream takes over from the old one.
 
 ## Endpoints
 
-| Endpoint              | What it does                                                 |
-| --------------------- | ------------------------------------------------------------ |
-| `POST /ingest`        | WHIP: an SDP offer in, the answer out. Needs the stream key. |
-| `DELETE /ingest/{id}` | WHIP: ends the stream. Needs the stream key.                 |
-| `GET /live/{account}` | Whether that account is live, and with which codecs. Public. |
-| `GET /health`         | `{"ok":true}`                                                |
+| Endpoint                            | What it does                                                             |
+| ----------------------------------- | ------------------------------------------------------------------------ |
+| `POST /ingest`                      | WHIP: an SDP offer in, the answer out. Needs the stream key.             |
+| `DELETE /ingest/{session}`          | WHIP: ends the stream. Needs the stream key.                             |
+| `POST /watch/{account}`             | WHEP: a viewer's SDP offer in, the answer out. No key, anyone can watch. |
+| `DELETE /watch/{account}/{session}` | WHEP: a viewer leaves.                                                   |
+| `GET /live/{account}`               | Whether that account is live, its codecs and how many are watching.      |
+| `GET /health`                       | `{"ok":true}`                                                            |
+
+Viewers and publishers use the account's own id, never the stream key.
+
+## Watching
+
+Send a `recvonly` WebRTC offer to `POST /watch/{account}` as `application/sdp`. The `201` answer is the SDP,
+and its `Location` header is where to `DELETE` when leaving. A stream that isn't live answers `404`.
+
+The video isn't re-encoded, so every viewer gets exactly what the streamer sent. That keeps the delay low,
+but the server uploads the stream once per viewer: a 6 Mbps stream with 100 viewers is 600 Mbps out.
+For browsers, H.264 (Baseline or Main) or VP8 from the streamer works most widely.
 
 ## Going live on a server
 
@@ -39,8 +52,3 @@ If the same account connects again, the new stream takes over from the old one.
 - Set `PUBLIC_IP` to the server's public address, and `PUBLIC_URL` to where `/ingest` is reached.
 - The HTTP side can sit behind Cloudflare or a tunnel. The video itself goes straight to `PUBLIC_IP` over UDP,
   so it can't, and doesn't need to.
-
-## Planned
-
-- Letting viewers watch a live stream (WHEP), by account id
-- The embeddable player

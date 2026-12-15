@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -120,6 +121,81 @@ func startPublisher(t, top *testing.T, base, key string) *publisher {
 	return p
 }
 
+type watcher struct {
+	pc       *webrtc.PeerConnection
+	location string
+	video    atomic.Int32
+	audio    atomic.Int32
+}
+
+func startWatcher(t, top *testing.T, base, account string) *watcher {
+	t.Helper()
+
+	settings := webrtc.SettingEngine{}
+	settings.SetIncludeLoopbackCandidate(true)
+	pc, err := webrtc.NewAPI(webrtc.WithSettingEngine(settings)).NewPeerConnection(webrtc.Configuration{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := &watcher{pc: pc}
+
+	recvOnly := webrtc.RTPTransceiverInit{Direction: webrtc.RTPTransceiverDirectionRecvonly}
+	for _, kind := range []webrtc.RTPCodecType{webrtc.RTPCodecTypeVideo, webrtc.RTPCodecTypeAudio} {
+		if _, err := pc.AddTransceiverFromKind(kind, recvOnly); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	pc.OnTrack(func(track *webrtc.TrackRemote, _ *webrtc.RTPReceiver) {
+		counter := &w.audio
+		if track.Kind() == webrtc.RTPCodecTypeVideo {
+			counter = &w.video
+		}
+		for {
+			if _, _, err := track.ReadRTP(); err != nil {
+				return
+			}
+			counter.Add(1)
+		}
+	})
+
+	offer, err := pc.CreateOffer(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gathered := webrtc.GatheringCompletePromise(pc)
+	if err := pc.SetLocalDescription(offer); err != nil {
+		t.Fatal(err)
+	}
+	<-gathered
+
+	res := send(t, http.MethodPost, base+"/watch/"+account, "", "application/sdp", pc.LocalDescription().SDP)
+	defer res.Body.Close()
+	answer, _ := io.ReadAll(res.Body)
+	if res.StatusCode != http.StatusCreated {
+		t.Fatalf("watch answered %d: %s", res.StatusCode, answer)
+	}
+	if err := pc.SetRemoteDescription(webrtc.SessionDescription{Type: webrtc.SDPTypeAnswer, SDP: string(answer)}); err != nil {
+		t.Fatal(err)
+	}
+
+	w.location = res.Header.Get("Location")
+	top.Cleanup(func() { _ = pc.Close() })
+	return w
+}
+
+func waitFor(t *testing.T, what string, ok func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(15 * time.Second)
+	for time.Now().Before(deadline) {
+		if ok() {
+			return
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	t.Fatalf("timed out waiting for %s", what)
+}
+
 func liveStatus(t *testing.T, base string) map[string]any {
 	t.Helper()
 	res := send(t, http.MethodGet, base+"/live/42", "", "", "")
@@ -198,6 +274,42 @@ func TestWHIPIngest(t *testing.T) {
 		status := waitLive(t, ts.URL, true)
 		if status["video"] != "video/VP8" || status["audio"] != "audio/opus" {
 			t.Errorf("got %v", status)
+		}
+	})
+
+	t.Run("nobody can watch what isn't live", func(t *testing.T) {
+		res := send(t, http.MethodPost, ts.URL+"/watch/99", "", "application/sdp", "v=0")
+		res.Body.Close()
+		if res.StatusCode != http.StatusNotFound {
+			t.Errorf("got %d", res.StatusCode)
+		}
+	})
+
+	t.Run("a viewer gets the video and audio, with no key", func(t *testing.T) {
+		res := send(t, http.MethodPost, ts.URL+"/watch/42", "", "text/plain", "hi")
+		res.Body.Close()
+		if res.StatusCode != http.StatusUnsupportedMediaType {
+			t.Errorf("wrong content type answered %d", res.StatusCode)
+		}
+
+		w := startWatcher(t, top, ts.URL, "42")
+		if !strings.HasPrefix(w.location, "http://media.test/watch/42/") {
+			t.Errorf("location was %q", w.location)
+		}
+
+		waitFor(t, "video and audio to reach the viewer", func() bool { return w.video.Load() > 5 && w.audio.Load() > 5 })
+
+		if status := liveStatus(t, ts.URL); status["viewers"] != float64(1) {
+			t.Errorf("viewers: %v", status["viewers"])
+		}
+
+		del := send(t, http.MethodDelete, ts.URL+strings.TrimPrefix(w.location, "http://media.test"), "", "", "")
+		del.Body.Close()
+		if del.StatusCode != http.StatusOK {
+			t.Errorf("leaving answered %d", del.StatusCode)
+		}
+		if status := liveStatus(t, ts.URL); status["viewers"] != float64(0) {
+			t.Errorf("viewers after leaving: %v", status["viewers"])
 		}
 	})
 

@@ -9,6 +9,7 @@ import (
 	"io"
 	"log"
 	"mime"
+	"net"
 	"net/http"
 	"sync"
 	"time"
@@ -24,6 +25,8 @@ type server struct {
 	api  *webrtc.API
 	auth *authorizer
 	udp  io.Closer
+	ingestLimit *limiter
+	watchLimit  *limiter
 	mu      sync.Mutex
 	streams map[string]*stream
 }
@@ -33,14 +36,24 @@ type stream struct {
 	session string
 	started time.Time
 	pc      *webrtc.PeerConnection
-	mu    sync.RWMutex
-	video *webrtc.TrackLocalStaticRTP
-	audio *webrtc.TrackLocalStaticRTP
+	mu        sync.RWMutex
+	video     *webrtc.TrackLocalStaticRTP
+	audio     *webrtc.TrackLocalStaticRTP
+	videoSSRC uint32
+	lastPLI   time.Time
+	viewers   map[*viewer]struct{}
 	closed chan struct{}
 	once   sync.Once
 }
 
 func newServer(cfg config) (*server, error) {
+	if cfg.MaxIngests <= 0 {
+		cfg.MaxIngests = 100
+	}
+	if cfg.MaxViewers <= 0 {
+		cfg.MaxViewers = 200
+	}
+
 	media := &webrtc.MediaEngine{}
 	if err := media.RegisterDefaultCodecs(); err != nil {
 		return nil, err
@@ -72,9 +85,11 @@ func newServer(cfg config) (*server, error) {
 			webrtc.WithInterceptorRegistry(interceptors),
 			webrtc.WithSettingEngine(settings),
 		),
-		auth:    newAuthorizer(cfg.APIURL),
-		udp:     udp,
-		streams: map[string]*stream{},
+		auth:        newAuthorizer(cfg.APIURL),
+		udp:         udp,
+		ingestLimit: newLimiter(30, time.Minute),
+		watchLimit:  newLimiter(60, time.Minute),
+		streams:     map[string]*stream{},
 	}, nil
 }
 
@@ -83,14 +98,23 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, http.StatusOK, map[string]bool{"ok": true})
 	})
+	// WHIP
 	mux.HandleFunc("POST /ingest", s.publish)
 	mux.HandleFunc("DELETE /ingest/{session}", s.unpublish)
+	// WHEP
+	mux.HandleFunc("POST /watch/{id}", s.watch)
+	mux.HandleFunc("DELETE /watch/{id}/{session}", s.unwatch)
 	mux.HandleFunc("GET /live/{id}", s.live)
 
 	return logRequests(withCORS(mux))
 }
 
 func (s *server) publish(w http.ResponseWriter, r *http.Request) {
+	if !s.ingestLimit.allow(clientIP(r)) {
+		reply(w, http.StatusTooManyRequests, errorBody("too many attempts, wait a moment"))
+		return
+	}
+
 	account, err := s.authorize(r)
 	if err != nil {
 		refuse(w, err)
@@ -123,7 +147,14 @@ func (s *server) publish(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	st := &stream{account: account, session: newID(), started: time.Now(), pc: pc, closed: make(chan struct{})}
+	st := &stream{
+		account: account,
+		session: newID(),
+		started: time.Now(),
+		pc:      pc,
+		closed:  make(chan struct{}),
+		viewers: map[*viewer]struct{}{},
+	}
 
 	pc.OnTrack(func(remote *webrtc.TrackRemote, _ *webrtc.RTPReceiver) { s.receive(st, remote) })
 	pc.OnConnectionStateChange(func(state webrtc.PeerConnectionState) {
@@ -182,6 +213,7 @@ func (s *server) receive(st *stream, remote *webrtc.TrackRemote) {
 	st.mu.Lock()
 	if kind == webrtc.RTPCodecTypeVideo {
 		st.video = local
+		st.videoSSRC = uint32(remote.SSRC())
 	} else {
 		st.audio = local
 	}
@@ -189,7 +221,7 @@ func (s *server) receive(st *stream, remote *webrtc.TrackRemote) {
 	log.Printf("ingest %s: receiving %s", st.account, remote.Codec().MimeType)
 
 	if kind == webrtc.RTPCodecTypeVideo {
-		go st.askForKeyframes(remote)
+		go st.keyframeLoop()
 	}
 
 	buf := make([]byte, 1500)
@@ -204,7 +236,7 @@ func (s *server) receive(st *stream, remote *webrtc.TrackRemote) {
 	}
 }
 
-func (st *stream) askForKeyframes(remote *webrtc.TrackRemote) {
+func (st *stream) keyframeLoop() {
 	ticker := time.NewTicker(3 * time.Second)
 	defer ticker.Stop()
 	for {
@@ -212,7 +244,41 @@ func (st *stream) askForKeyframes(remote *webrtc.TrackRemote) {
 		case <-st.closed:
 			return
 		case <-ticker.C:
-			_ = st.pc.WriteRTCP([]rtcp.Packet{&rtcp.PictureLossIndication{MediaSSRC: uint32(remote.SSRC())}})
+			st.requestKeyframe()
+		}
+	}
+}
+
+func (st *stream) requestKeyframe() {
+	st.mu.Lock()
+	ssrc := st.videoSSRC
+	if ssrc == 0 || time.Since(st.lastPLI) < time.Second {
+		st.mu.Unlock()
+		return
+	}
+	st.lastPLI = time.Now()
+	st.mu.Unlock()
+
+	_ = st.pc.WriteRTCP([]rtcp.Packet{&rtcp.PictureLossIndication{MediaSSRC: ssrc}})
+}
+
+func (st *stream) tracks() (video, audio *webrtc.TrackLocalStaticRTP) {
+	st.mu.RLock()
+	defer st.mu.RUnlock()
+	return st.video, st.audio
+}
+
+func (st *stream) waitForTracks(max time.Duration) (video, audio *webrtc.TrackLocalStaticRTP) {
+	deadline := time.Now().Add(max)
+	for {
+		video, audio = st.tracks()
+		if (video != nil && audio != nil) || time.Since(st.started) > 4*time.Second || time.Now().After(deadline) {
+			return video, audio
+		}
+		select {
+		case <-st.closed:
+			return video, audio
+		case <-time.After(100 * time.Millisecond):
 		}
 	}
 }
@@ -252,7 +318,11 @@ func (s *server) live(w http.ResponseWriter, r *http.Request) {
 	st.mu.RLock()
 	defer st.mu.RUnlock()
 
-	body := map[string]any{"live": st.video != nil || st.audio != nil, "since": st.started.UTC().Format(time.RFC3339)}
+	body := map[string]any{
+		"live":    st.video != nil || st.audio != nil,
+		"since":   st.started.UTC().Format(time.RFC3339),
+		"viewers": len(st.viewers),
+	}
 	if st.video != nil {
 		body["video"] = st.video.Codec().MimeType
 	}
@@ -297,6 +367,14 @@ func (st *stream) stop() {
 	st.once.Do(func() {
 		close(st.closed)
 		_ = st.pc.Close()
+
+		st.mu.Lock()
+		viewers := st.viewers
+		st.viewers = map[*viewer]struct{}{}
+		st.mu.Unlock()
+		for v := range viewers {
+			v.stop()
+		}
 	})
 }
 
@@ -355,4 +433,55 @@ func newID() string {
 	b := make([]byte, 8)
 	_, _ = rand.Read(b)
 	return hex.EncodeToString(b)
+}
+
+func clientIP(r *http.Request) string {
+	if ip := r.Header.Get("CF-Connecting-IP"); ip != "" {
+		return ip
+	}
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
+}
+
+type limiter struct {
+	mu   sync.Mutex
+	max  int
+	per  time.Duration
+	hits map[string][]time.Time
+}
+
+func newLimiter(max int, per time.Duration) *limiter {
+	return &limiter{max: max, per: per, hits: map[string][]time.Time{}}
+}
+
+func (l *limiter) allow(key string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	now := time.Now()
+	cutoff := now.Add(-l.per)
+
+	recent := l.hits[key][:0]
+	for _, t := range l.hits[key] {
+		if t.After(cutoff) {
+			recent = append(recent, t)
+		}
+	}
+	if len(recent) >= l.max {
+		l.hits[key] = recent
+		return false
+	}
+	l.hits[key] = append(recent, now)
+
+	if len(l.hits) > 10000 {
+		for k, times := range l.hits {
+			if len(times) == 0 || times[len(times)-1].Before(cutoff) {
+				delete(l.hits, k)
+			}
+		}
+	}
+	return true
 }
