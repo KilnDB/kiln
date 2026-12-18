@@ -60,7 +60,7 @@ func (s *server) watch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	pc, err := s.api.NewPeerConnection(webrtc.Configuration{})
+	pc, err := s.api.NewPeerConnection(s.rtcConfig())
 	if err != nil {
 		log.Printf("new peer connection: %v", err)
 		reply(w, http.StatusInternalServerError, errorBody("couldn't start the stream"))

@@ -64,18 +64,28 @@ func newServer(cfg config) (*server, error) {
 		return nil, err
 	}
 
-	udp, err := ice.NewMultiUDPMuxFromPort(cfg.UDPPort)
-	if err != nil {
-		return nil, err
-	}
-
 	settings := webrtc.SettingEngine{}
-	settings.SetICEUDPMux(udp)
 	settings.SetICETimeouts(4*time.Second, 10*time.Second, 2*time.Second)
 	settings.SetIncludeLoopbackCandidate(cfg.Loopback)
+
+	var udp io.Closer
 	if cfg.PublicIP != "" {
+		mux, err := ice.NewMultiUDPMuxFromPort(cfg.UDPPort)
+		if err != nil {
+			return nil, err
+		}
+		udp = mux
+		settings.SetICEUDPMux(mux)
 		settings.SetNAT1To1IPs([]string{cfg.PublicIP}, webrtc.ICECandidateTypeHost)
 		settings.SetLite(true)
+	} else {
+		top := cfg.UDPPort + 999
+		if top > 65535 {
+			top = 65535
+		}
+		if err := settings.SetEphemeralUDPPortRange(uint16(cfg.UDPPort), uint16(top)); err != nil {
+			return nil, err
+		}
 	}
 
 	return &server{
@@ -91,6 +101,13 @@ func newServer(cfg config) (*server, error) {
 		watchLimit:  newLimiter(60, time.Minute),
 		streams:     map[string]*stream{},
 	}, nil
+}
+
+func (s *server) rtcConfig() webrtc.Configuration {
+	if len(s.cfg.STUNURLs) == 0 {
+		return webrtc.Configuration{}
+	}
+	return webrtc.Configuration{ICEServers: []webrtc.ICEServer{{URLs: s.cfg.STUNURLs}}}
 }
 
 func (s *server) routes() http.Handler {
@@ -140,7 +157,7 @@ func (s *server) publish(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	pc, err := s.api.NewPeerConnection(webrtc.Configuration{})
+	pc, err := s.api.NewPeerConnection(s.rtcConfig())
 	if err != nil {
 		log.Printf("new peer connection: %v", err)
 		reply(w, http.StatusInternalServerError, errorBody("couldn't start the stream"))
@@ -196,8 +213,8 @@ func negotiate(pc *webrtc.PeerConnection, offer string) (string, error) {
 
 	select {
 	case <-gathered:
-	case <-time.After(5 * time.Second):
-		return "", errors.New("timed out gathering candidates")
+	case <-time.After(6 * time.Second):
+		log.Printf("ice gathering timed out, using candidates found so far")
 	}
 	return pc.LocalDescription().SDP, nil
 }
@@ -390,7 +407,9 @@ func (s *server) close() {
 	for _, st := range all {
 		st.stop()
 	}
-	_ = s.udp.Close()
+	if s.udp != nil {
+		_ = s.udp.Close()
+	}
 }
 
 func withCORS(next http.Handler) http.Handler {

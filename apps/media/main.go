@@ -1,4 +1,3 @@
-// The Kiln media server: live video in over WHIP, live video out to the embeddable player.
 package main
 
 import (
@@ -24,6 +23,7 @@ type config struct {
 	MaxIngests int
 	MaxViewers int
 	Loopback   bool
+	STUNURLs   []string
 }
 
 func loadConfig() config {
@@ -36,6 +36,7 @@ func loadConfig() config {
 		MaxIngests: envInt("MAX_INGESTS", 100),
 		MaxViewers: envInt("MAX_VIEWERS", 200),
 		Loopback:   env("MEDIA_LOOPBACK", "") == "1",
+		STUNURLs:   splitList(env("STUN_URLS", "stun:stun.l.google.com:19302")),
 	}
 }
 
@@ -79,6 +80,16 @@ func env(name, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+func splitList(s string) []string {
+	var out []string
+	for _, part := range strings.Split(s, ",") {
+		if part = strings.TrimSpace(part); part != "" {
+			out = append(out, part)
+		}
+	}
+	return out
 }
 
 func envInt(name string, fallback int) int {
