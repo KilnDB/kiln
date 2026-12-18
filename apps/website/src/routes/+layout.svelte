@@ -9,14 +9,15 @@
 
     let { children } = $props();
 
-    const APP_SCREENS = ["/studio"];
+    const APP_SCREENS = ["/studio", "/embed"];
+    let embedded = $derived(page.url.pathname.startsWith("/embed/"));
     let showNav = $derived(
         !APP_SCREENS.some((p) => page.url.pathname === p || page.url.pathname.startsWith(`${p}/`)),
     );
 
     onMount(() => {
         initTheme();
-        void loadUser();
+        if (!embedded) void loadUser();
     });
 </script>
 
@@ -24,4 +25,4 @@
 
 {@render children()}
 
-<LoginModal />
+{#if !embedded}<LoginModal />{/if}

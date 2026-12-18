@@ -52,3 +52,21 @@ For browsers, H.264 (Baseline or Main) or VP8 from the streamer works most widel
 - Set `PUBLIC_IP` to the server's public address, and `PUBLIC_URL` to where `/ingest` is reached.
 - The HTTP side can sit behind Cloudflare or a tunnel. The video itself goes straight to `PUBLIC_IP` over UDP,
   so it can't, and doesn't need to.
+
+## The player
+
+The website has an embeddable player at `/embed/{account}`, which watches over WHEP:
+
+```html
+<iframe
+  src="https://kilndb.com/embed/ACCOUNT_ID"
+  width="1280"
+  height="720"
+  allow="autoplay; fullscreen"
+  allowfullscreen
+  style="border:0;max-width:100%"
+></iframe>
+```
+
+Add `?autoplay=0`, `?muted=0` or `?controls=0` to the address to turn those off. It shows "Offline" while the account
+isn't streaming and starts by itself when it does.
