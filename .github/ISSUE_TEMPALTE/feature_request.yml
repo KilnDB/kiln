@@ -1,0 +1,68 @@
+name: Feature Request
+description: Suggest an improvement or new functionality for Kiln.
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea for Kiln? We'd love to hear it!
+
+        Please explain the problem you're trying to solve and how your proposed feature would help.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Motivation
+      description: What problem does this feature solve?
+      placeholder: I'm trying to...
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: Describe how you'd like this feature to work.
+      placeholder: I would like Kiln to...
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Have you considered any alternative solutions or workarounds?
+      placeholder: Optional...
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Related Component
+      description: Which part of Kiln would this affect?
+      options:
+        - API
+        - Database Services
+        - CDN
+        - Image Processor
+        - Runner
+        - Website
+        - Other
+        - Not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional Context
+      description: Add examples, mockups, references, or anything else that might help.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I have checked that this feature has not already been requested.
+          required: true

@@ -15,6 +15,12 @@ export const SCOPES = [
     label: "CDN",
     description: "Upload, list and delete your CDN files",
   },
+  {
+    id: "user:ingests",
+    label: "Streaming",
+    description:
+      "Stream live to your Kiln ingest, the key works as your stream key",
+  },
 ] as const;
 
 export type Scope = (typeof SCOPES)[number]["id"];
@@ -37,6 +43,7 @@ export function scopeForPath(path: string): Scope | null {
   if (first === "apps" || first === "github" || first === "codeberg")
     return "user:apps";
   if (first === "images") return "user:cdn";
+  if (first === "ingest") return "user:ingests";
   return null;
 }
 

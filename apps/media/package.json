@@ -1,0 +1,9 @@
+{
+  "name": "media",
+  "private": true,
+  "scripts": {
+    "dev": "go run .",
+    "build": "go build -o bin/media .",
+    "test": "go test ./..."
+  }
+}

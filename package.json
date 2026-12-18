@@ -12,6 +12,7 @@
     "dev:cdn": "bun run --filter './apps/cdn' dev",
     "dev:image": "bun run --filter './apps/image-processor' dev",
     "dev:runner": "bun run --filter './apps/runner' dev",
+    "dev:media": "bun run --filter './apps/media' dev",
     "build": "bun run --parallel --filter './apps/*' build",
     "check": "bun run --parallel --filter './apps/*' check",
     "typecheck": "bun run --parallel --filter './apps/*' typecheck",
