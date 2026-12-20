@@ -1,3 +1,4 @@
+/// <reference types="bun" />
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { watchStream } from "#lib/whep.ts";
 
