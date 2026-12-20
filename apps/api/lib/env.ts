@@ -62,4 +62,8 @@ export const env = {
   EMAIL_REPLY_TO: process.env.EMAIL_REPLY_TO ?? "",
   EMAIL_DEV_TO: process.env.EMAIL_DEV_TO ?? "",
   EMAIL_ASSET_URL: process.env.EMAIL_ASSET_URL ?? "",
+  MEDIA_URL: (process.env.MEDIA_URL ?? "https://media.kilndb.com").replace(
+    /\/$/,
+    "",
+  ),
 };

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Kiln Documentation
+    url: https://kilndb.com
+    about: Learn more about Kiln and its platform.
+  - name: Security Vulnerability
+    url: https://github.com/KilnDB/kiln/security/advisories/new
+    about: Report security vulnerabilities privately.

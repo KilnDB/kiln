@@ -40,6 +40,7 @@ import {
   upgradeDbSocket,
   type WsData,
 } from "./lib/services/realtime";
+import { ingestRoutes } from "./lib/routes/ingest";
 
 const routes: Record<string, Handler> = {
   "GET /health": () => Response.json({ ok: true }),
@@ -67,6 +68,7 @@ const routes: Record<string, Handler> = {
   ...codebergRoutes,
   ...emailAssetRoutes,
   ...referralRoutes,
+  ...ingestRoutes,
 };
 
 const match = createRouter(routes);

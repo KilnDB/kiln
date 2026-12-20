@@ -1,10 +1,10 @@
 <script lang="ts">
-    import { Box, Check, Database, Image as ImageIcon } from "lucide-svelte";
+    import { Box, Check, Database, Image as ImageIcon, Radio } from "lucide-svelte";
     import type { ScopeInfo } from "#lib/api.ts";
 
     let { scopes, selected = $bindable<string[]>([]) }: { scopes: ScopeInfo[]; selected?: string[] } = $props();
 
-    const ICONS: Record<string, any> = { "user:dbs": Database, "user:apps": Box, "user:cdn": ImageIcon };
+    const ICONS: Record<string, any> = { "user:dbs": Database, "user:apps": Box, "user:cdn": ImageIcon, "user:ingests": Radio };
 
     let all = $derived(scopes.length > 0 && selected.length === scopes.length);
 

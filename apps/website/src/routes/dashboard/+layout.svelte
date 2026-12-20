@@ -13,6 +13,7 @@
         LogOut,
         Settings,
         Share2,
+        Radio
     } from "lucide-svelte";
     import BannedNotice from "#lib/components/internal/BannedNotice.svelte";
     import BetaWelcome from "#lib/components/internal/BetaWelcome.svelte";
@@ -38,6 +39,7 @@
                 { href: "/dashboard/databases", label: "Databases", icon: DatabaseIcon },
                 { href: "/dashboard/apps", label: "Apps", icon: Box },
                 { href: "/dashboard/cdn", label: "CDN", icon: ImageIcon },
+                { href: "/dashboard/streaming", label: "Streaming", icon: Radio },
             ],
         },
         {
