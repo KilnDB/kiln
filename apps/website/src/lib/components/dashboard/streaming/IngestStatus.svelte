@@ -87,7 +87,6 @@
         border-color: #ff4d4d;
         background: #ff4d4d;
         box-shadow: 0 0 0 0 rgba(255, 77, 77, 0.6);
-        animation: pulse 1.8s ease-out infinite;
     }
 
     @keyframes pulse {
