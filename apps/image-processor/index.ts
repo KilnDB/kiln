@@ -9,11 +9,11 @@ import {
 } from "./lib/process";
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
-const authorized = (req: Request) =>
-  timingSafeEqual(
-    digest(req.headers.get("x-api-key") ?? ""),
-    digest(env.PROCESSOR_API_KEY),
-  );
+const authorized = (req: Request) => {
+  const header = req.headers.get("authorization") ?? "";
+  const token = header.startsWith("Bearer ") ? header.slice(7) : "";
+  return timingSafeEqual(digest(token), digest(env.PROCESSOR_API_KEY));
+};
 
 Bun.serve({
   port: env.PORT,
@@ -30,7 +30,7 @@ Bun.serve({
         res = Response.json({ ok: true });
       } else if (!authorized(req)) {
         res = Response.json({ error: "Unauthorized" }, { status: 401 });
-      } else if (req.method === "POST" && url.pathname === "/images") {
+      } else if (req.method === "POST" && url.pathname === "/process") {
         const form = await req.formData();
         const file = form.get("file");
         const kind = String(form.get("kind") ?? "image");
@@ -39,7 +39,12 @@ Bun.serve({
           res = Response.json({ error: "Missing file" }, { status: 400 });
         } else if (kind === "image") {
           if (file.size > env.MAX_UPLOAD_BYTES) {
-            res = Response.json({ error: "File too large" }, { status: 413 });
+            res = Response.json(
+              {
+                error: `Files can be up to ${Math.round(env.MAX_UPLOAD_BYTES / 1024 / 1024)} MB`,
+              },
+              { status: 413 },
+            );
           } else {
             res = Response.json(
               await processImage(Buffer.from(await file.arrayBuffer())),
@@ -48,7 +53,12 @@ Bun.serve({
           }
         } else if (FILE_KINDS.has(kind)) {
           if (file.size > env.MAX_FILE_BYTES) {
-            res = Response.json({ error: "File too large" }, { status: 413 });
+            res = Response.json(
+              {
+                error: `${kind} files can be up to ${Math.round(env.MAX_FILE_BYTES / 1024 / 1024)} MB`,
+              },
+              { status: 413 },
+            );
           } else {
             res = Response.json(await storeFile(file), { status: 201 });
           }

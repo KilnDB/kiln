@@ -1,4 +1,5 @@
 import { sql } from "../db";
+import { env } from "../env";
 import { hasBadOrigin, type Handler } from "../http";
 import { getAuthUser } from "../auth/apikeys";
 import {
@@ -75,6 +76,14 @@ export const imagesRoutes: Record<string, Handler> = {
     }
     if (file.size === 0) {
       return Response.json({ error: "File is empty" }, { status: 400 });
+    }
+    if (file.size > env.MAX_UPLOAD_BYTES) {
+      return Response.json(
+        {
+          error: `Files can be up to ${Math.round(env.MAX_UPLOAD_BYTES / 1024 / 1024)} MB`,
+        },
+        { status: 413 },
+      );
     }
 
     const info = classify(file.name);
