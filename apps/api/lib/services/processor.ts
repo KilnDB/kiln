@@ -28,9 +28,9 @@ export async function sendToProcessor(
     form.append("mime", meta.mime);
   }
 
-  const res = await fetch(`${env.PROCESSOR_URL}/images`, {
+  const res = await fetch(`${env.PROCESSOR_URL}/process`, {
     method: "POST",
-    headers: { "x-api-key": env.PROCESSOR_API_KEY },
+    headers: { Authorization: `Bearer ${env.PROCESSOR_API_KEY}` },
     body: form,
     signal: AbortSignal.timeout(300_000),
   });
@@ -47,7 +47,7 @@ export async function sendToProcessor(
 export async function deleteFromProcessor(id: string): Promise<void> {
   const res = await fetch(`${env.PROCESSOR_URL}/images/${id}`, {
     method: "DELETE",
-    headers: { "x-api-key": env.PROCESSOR_API_KEY },
+    headers: { Authorization: `Bearer ${env.PROCESSOR_API_KEY}` },
     signal: AbortSignal.timeout(30_000),
   });
   if (!res.ok) throw new Error(`Image processor responded ${res.status}`);

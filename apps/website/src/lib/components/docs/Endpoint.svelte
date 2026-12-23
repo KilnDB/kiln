@@ -161,6 +161,7 @@
                     <label class="file">
                         <input
                             type="file"
+                            accept="image/*"
                             onchange={(e) => (file = e.currentTarget.files?.[0] ?? null)}
                         />
                         <span class="note">{op.body.description}</span>
