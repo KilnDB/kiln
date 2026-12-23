@@ -78,7 +78,12 @@ export const imagesRoutes: Record<string, Handler> = {
       return Response.json({ error: "File is empty" }, { status: 400 });
     }
     if (file.size > env.MAX_UPLOAD_BYTES) {
-      return Response.json({ error: "File too large" }, { status: 413 });
+      return Response.json(
+        {
+          error: `Files can be up to ${Math.round(env.MAX_UPLOAD_BYTES / 1024 / 1024)} MB`,
+        },
+        { status: 413 },
+      );
     }
 
     const info = classify(file.name);
