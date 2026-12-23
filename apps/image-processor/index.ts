@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { env } from "./lib/env";
 import {
   FILE_KINDS,
@@ -7,12 +8,18 @@ import {
   storeFile,
 } from "./lib/process";
 
+const digest = (value: string) => createHash("sha256").update(value).digest();
 const authorized = (req: Request) =>
-  req.headers.get("x-api-key") === env.PROCESSOR_API_KEY;
+  timingSafeEqual(
+    digest(req.headers.get("x-api-key") ?? ""),
+    digest(env.PROCESSOR_API_KEY),
+  );
 
 Bun.serve({
   port: env.PORT,
-  maxRequestBodySize: env.MAX_FILE_BYTES + 1024 * 1024,
+  idleTimeout: 120,
+  maxRequestBodySize:
+    Math.max(env.MAX_UPLOAD_BYTES, env.MAX_FILE_BYTES) + 1024 * 1024,
   async fetch(req) {
     const startedAt = performance.now();
     const url = new URL(req.url);
