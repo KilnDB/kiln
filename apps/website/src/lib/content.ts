@@ -191,6 +191,17 @@ export const content = {
       links: [{ label: "Docs", href: "/docs" }],
     },
     {
+      title: "Product",
+      links: [
+        { label: "Databases", href: "/product/databases" },
+        { label: "Apps", href: "/product/apps" },
+        { label: "CDN", href: "/product/cdn" },
+        { label: "Migrations", href: "/product/migrations" },
+        { label: "Streaming", href: "/product/streaming" },
+        { label: "Realtime", href: "/product/realtime" },
+      ],
+    },
+    {
       title: "Legal",
       links: [
         { label: "Terms", href: "/legal/terms" },
